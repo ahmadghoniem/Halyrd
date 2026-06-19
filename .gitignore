@@ -1,0 +1,54 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# turbo
+.turbo/
+
+# build outputs
+dist/
+.output/
+*.tsbuildinfo
+
+# env — per-app only, never root
+.env
+.env.local
+.env.*.local
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# sqlite / local data
+*.db
+*.sqlite3
+
+# os / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# openspec telemetry opt-out is env-based; no secrets here
+
+# astro (apps/www, apps/docs)
+.astro/
+
+# local agent / editor state
+.claude/settings.local.json
+docs/.obsidian/
+
+# python coverage
+.coverage
+htmlcov/
+
+# logs
+*.log
+
+# reference shelf — third-party docs, not redistributable; kept locally only
+docs/references/
+docs/Notes.md

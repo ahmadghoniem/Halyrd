@@ -1,0 +1,12 @@
+/* Rewynd-derived design tokens — see docs/references/DESIGN.md */
+:root {
+  --bg: #0a0a0a;
+  --card: #171717;
+  --fg: #fafafa;
+  --muted: #a3a3a3;
+  --border: #262626;
+  --success: #22c55e;
+  --danger: #ef4444;
+  --warning: #eab308;
+  --indigo: #6366f1;
+}

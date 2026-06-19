@@ -1,0 +1,46 @@
+## Context
+
+Fresh repo, no code seed (D18). Existing scaffold: Turborepo + pnpm + uv; `apps/api` is a FastAPI stub (`halyrd_api.main`, health + `/agents/current` stub, one passing test); `apps/dashboard` is a Vite+React scaffold (migrated to TanStack Start by the **sibling `dashboard` change**, not here); `packages/{api-types,ui,typescript-config,eslint-config}` wired. This is the **backend half of Change #1** (Architecture §7) — the first vertical slice, split at the OpenAPI contract so frontend can proceed in parallel. It must run headless and offline so acceptance is deterministic; live RPC, TWAK, identity, and the DSL pipeline are later slices. Source of truth is the docs (Architecture, API & DSL §1/§3/§4); this doc says how, not what.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Headless PAPER loop persisting to SQLite, proving the policy layer end to end (a real `risk_veto`).
+- Honest paper fills (pessimistic model on a verified quote) with all cost logic real.
+- Minimal API + WS serving the Spine subset of the `api` contract; **OpenAPI → `api-types` (the contract freeze that unblocks the `dashboard` change).**
+
+**Non-Goals:**
+- All frontend (TanStack Start migration, dashboard, stores, watchlist picker UI) → the **sibling `dashboard` change**. This change only serves the API the dashboard consumes.
+- LiveExecutor / TWAK / `twak_block` / kill switch / x402 (Change #2b).
+- Real TWAK `--quote-only` wiring (Change #2b) — this change uses a replay feed behind the same `QuoteVerifier` interface.
+- ERC-8004 identity (Change #2a); promotion/demotion/live-lockout state transitions (2b — this change is PAPER-only).
+- DSL compiler, backtest builder, `BacktestSession` (deferred).
+- Futures (D20).
+
+## Decisions
+
+**1. Module layout under `apps/api/src/halyrd_api/`.** New modules: `models.py` (pydantic + dataclasses: `Signal`, `MarketSnapshot`, `VerifiedQuote`, `Fill`, `Balances`, `EvaluationConfig`, `Watchlist`/`WatchlistEntry`, `Metrics`, `EquitySnapshot`, `Trade`, `JournalEntry`, `RiskBlock`), `store.py` (aiosqlite schema + DAOs, `agent_id` on every table), `portfolio.py` (mark-to-market spot portfolio), `market.py` (`ReplayFeed` — seeded deterministic price/quote source implementing the `QuoteVerifier` interface), `quotes.py` (`QuoteVerifier` protocol + `VerifiedQuote`, divergence/stale checks), `signals.py` (`SignalEngine` protocol + `RandomSignalEngine`), `liquidity.py` (`LiquiditySource` protocol — PancakeSwap pool-liquidity ranker → top-~7 candidates + recommended presets; fixture-backed in tests, off the money path), `fees.py` (two-stage filter), `risk.py` (`RiskEngine`, `EvaluationConfig`, eligibility, `VetoResult`), `execution.py` (`Executor` protocol + `PaperExecutor` fill model), `journal.py` (entry writer; LLM optional, off money path), `loop.py` (asyncio scheduler — pull→signal→pre_check→verify→check→risk→execute/skip→snapshot→journal), `events.py` (WS hub/pub-sub), `api.py` (REST routers), `ws.py` (`/ws/agents/{id}`), `main.py` (app wiring + startup seeds one agent + starts loop). Keep modules thin and protocol-first so 2b swaps `ReplayFeed`→real TWAK `--quote-only` source and `PaperExecutor`→`LiveExecutor` with no brain changes.
+
+**2. Replay feed over real data (chosen).** The Spine runs on a seeded `ReplayFeed` (deterministic price series + fee tiers + gas + block age) so the loop is offline and tests are reproducible (named tests green). Real cost logic — fee filter, pessimistic slippage/fee/gas fill, divergence/stale guards — is real and fed mock `VerifiedQuote`s. *Alternative considered:* wire live CMC + TWAK quotes now — rejected: injects network flakiness and non-determinism into the first slice for no acceptance benefit. The `QuoteVerifier` interface is the seam; 2b drops in the real TWAK `--quote-only` implementation.
+
+**3. PaperExecutor vs LiveExecutor wiring.** Only `PaperExecutor` exists this slice; it is the single Executor wired into `loop.py`. `LiveExecutor` is **not built** — promotion that swaps it in is Change #2b. The agent is PAPER-only, so no LIVE/DEMOTED transitions occur; the Risk Engine runs its paper-breach (log-and-continue) path only.
+
+**4. API + WS = Spine subset of the locked `api` contract.** REST: `GET /agents`, `GET /agents/{id}` + `/agents/current` alias, `GET …/equity|trades|journal|evaluation|risk/objectives|risk/blocks`, plus `GET …/watchlist/candidates` (ranked candidates + recommended presets for the picker) and `PUT …/watchlist` (commit the user's selection as a new versioned config). WS `/ws/agents/{id}` pushes `snapshot`, `trade`, `journal_entry`, `risk_veto`, `status_change` only (no `twak_block`/`quote_rejected`/`promotion`/`demotion` — those need 2b). `quote_rejected` skips are journaled but not pushed this slice. Localhost WS is open without a token (single-user local dev). FastAPI exports OpenAPI → `pnpm`/codegen regenerates `packages/api-types`.
+
+**5. Frontend is a separate change.** All UI (TanStack Start migration, `/` dashboard, Zustand stores, the watchlist picker panel) lives in the sibling `dashboard` change, built in parallel against this change's frozen `api-types` + a mock WS feed. This change's responsibility stops at the API/WS contract and the `…/watchlist/candidates` + `PUT …/watchlist` endpoints the picker will consume.
+
+**6. Determinism for the `risk_veto` acceptance.** A test seeds a tight `daily_drawdown_pct` and a replay series that drives a proposed order to breach it, asserting: veto returned, `risk/blocks` row (`layer: policy`), `risk_veto` WS event, journal entry naming the rule. This is the headline acceptance for the slice.
+
+**7. Watchlist: PancakeSwap-ranked, user-picked at spawn, off the money path (chosen).** The agent's tradeable universe is an explicit `watchlist` on the **versioned config row** (alongside `EvaluationConfig`), user-owned and identical for forward-test and live (Architecture §3.1, §4.1). A `LiquiditySource` collaborator ranks the eligible-149 by **PancakeSwap pool liquidity** and returns the top ~7 candidates (each with a resolved fee tier) plus **recommended presets** — named selections (Core-3 / Balanced-4 / Diversified-5) mirroring the risk-preset UX (§4.2). `GET …/watchlist/candidates` serves them; the dashboard picker writes the choice via `PUT …/watchlist` as a new versioned config. *Critically, ranking is off the loop's money path:* it runs only at spawn/on-demand, never per-cycle, so the loop stays offline-deterministic. `LiquiditySource` is interface-backed — a **deterministic fixture** in tests, the real PancakeSwap pool query in the running app — and the agent is always **seeded with a recommended-preset default** (the §3.1 set — ETH, CAKE, LINK, AVAX — as the default Balanced-4), so headless boot and tests never depend on a live call and the picker is an override, not a gate. This liquidity *ranking* for universe selection is deliberately distinct from the TWAK fill-*quote* path (the real source in 2b, Decision 2): different concern, different seam, off the money path. `models.py` carries `Watchlist`/`WatchlistEntry`; `store.py` persists it; `liquidity.py` is the ranker; `market.py` (replay feed) + `portfolio.py` iterate the active set. *Deferred (2b):* the TWAK allowlist ⊇ watchlist re-sync (§3.5) — no TWAK layer exists to sync against in the Spine.
+
+## Risks / Trade-offs
+
+- **Replay feed diverges from live behavior** → keep all cost/guard logic real and only mock the quote *source*; 2b validates against real TWAK `--quote-only` behind the same interface.
+- **Contract gaps surface late (during frontend build)** → the `dashboard` change builds against the frozen `api-types`; if a missing field appears, it's a small follow-up change against the current spec, not a reason to hold this change open. Archive this change on its own (backend) acceptance.
+- **Over-fragmented spec deltas** → kept to three backend capabilities (`agent-core`, `risk-engine`, `execution`) matching the build-order module groups; `api`/`metrics` stay as contract seeds, not re-delta'd; `dashboard` is its own change.
+- **Async loop + test flakiness** → loop exposes a single-tick entrypoint so tests drive cycles synchronously instead of waiting on the scheduler.
+- **PancakeSwap unreachable at spawn / ranking non-determinism** → `LiquiditySource` is interface-backed (deterministic fixture in tests) and ranking runs off the loop's money path; if the live pool query fails at spawn, fall back to the recommended-preset default so agent creation never hard-blocks and the headless loop is unaffected.
+
+## Open Questions
+
+- None blocking. Previously open, now resolved: watchlist source → versioned config, PancakeSwap-ranked candidates + recommended presets, user-picked at spawn over a recommended-preset default, ranking off the money path behind a fixture-backed interface (Decision 7); journal prose → deterministic template in the Spine, with Featherless a deferred opportunistic enhancement (LLM is off the money path either way, D6).

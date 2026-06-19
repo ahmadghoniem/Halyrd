@@ -1,0 +1,71 @@
+## ADDED Requirements
+
+### Requirement: Paper scheduler loop
+The system SHALL run an asyncio scheduler loop (cron-style, 15–30 min cadence, on-demand tick in tests) that for each cycle pulls market data, generates a signal, applies the fee filter and Risk Engine, executes or skips via the Executor, snapshots equity, and writes a journal entry (Architecture §3.7). The cycle SHALL complete without crashing even when no trade executes.
+
+#### Scenario: One complete paper cycle
+- **GIVEN** the agent is in PAPER mode with a seeded replay feed
+- **WHEN** the scheduler fires one cycle
+- **THEN** market data is pulled, `SignalEngine.generate()` is called, and fee + risk checks run in order
+- **AND** the cycle completes and writes a journal entry even if the result is a skip
+
+### Requirement: Pluggable SignalEngine stub
+The backend MUST be built against the `SignalEngine` protocol (`generate`, `should_exit` per API & DSL §3) with a `RandomSignalEngine` stub so the build does not wait on a profitable strategy (D19).
+
+#### Scenario: Stub satisfies protocol on spot
+- **WHEN** `RandomSignalEngine.generate()` is called with a `MarketSnapshot` in spot mode
+- **THEN** the returned signal is one of BUY, SELL, HOLD, or STAND_ASIDE
+- **AND** SHORT is never emitted on spot
+
+### Requirement: Price-aware portfolio
+The system SHALL maintain a virtual spot portfolio whose equity is marked to the current verified price each cycle, so drawdown is computed from live-marked equity and never price-blind.
+
+#### Scenario: Equity marks to price
+- **WHEN** a position is open and the replay feed advances the price
+- **THEN** the next equity snapshot reflects the mark-to-market change without a trade
+
+### Requirement: SQLite persistence
+The system SHALL persist agents, trades, hourly equity snapshots, journal entries, risk blocks, evaluation state, and versioned configs in SQLite, with every table carrying `agent_id` (fleet-shaped, API & DSL §2). The hackathon build SHALL seed exactly one agent.
+
+#### Scenario: Trade roundtrip
+- **WHEN** a completed paper trade is written to the store
+- **THEN** `GET /agents/current/trades` returns it with `phase=paper`
+
+#### Scenario: Single seeded agent
+- **WHEN** `GET /agents` is called
+- **THEN** the array length is 1 and `/agents/current` resolves to that agent
+
+### Requirement: Versioned watchlist as tradeable universe
+The agent's tradeable universe MUST be an explicit `watchlist` carried on the agent's versioned config (alongside `EvaluationConfig`), not a hardcoded constant, so forward-test and live trade the identical set (Architecture §3.1, §4.1). A new agent MUST be seeded with a recommended-preset default watchlist of 3–5 symbols, each with a fee tier resolved per token at selection. Committing a new selection MUST write a new versioned config. The loop, replay feed, and portfolio MUST trade only symbols in the active watchlist. The TWAK allowlist ⊇ watchlist sync is deferred to Change #2b.
+
+#### Scenario: Seeded default watchlist
+- **WHEN** an agent is seeded without a custom watchlist
+- **THEN** its versioned config carries a recommended-preset default watchlist of 3–5 symbols
+- **AND** each entry has a fee tier resolved at selection
+
+#### Scenario: Loop trades only the watchlist
+- **WHEN** the scheduler runs a cycle
+- **THEN** signals and fills are produced only for symbols in the active watchlist
+
+### Requirement: Liquidity-ranked watchlist candidates
+The system MUST rank the eligible token universe by **PancakeSwap pool liquidity** via a `LiquiditySource` collaborator and expose the top candidates (≈7), each with a resolved fee tier, plus **recommended presets** — named selections (e.g. Core-3, Balanced-4, Diversified-5) over the ranked candidates (Architecture §3.1, §4.1–4.2). Ranking MUST run only at spawn or on demand, never on the per-cycle money path, and MUST be interface-backed so tests use a deterministic fixture. If the live source is unavailable, the system MUST fall back to a recommended-preset default so agent creation never blocks.
+
+#### Scenario: Ranked candidates with presets
+- **WHEN** watchlist candidates are requested for spawn
+- **THEN** the top candidates are returned ranked by PancakeSwap liquidity, each with a fee tier
+- **AND** at least one recommended preset selects a 3–5 symbol subset
+
+#### Scenario: Source unavailable falls back
+- **WHEN** the live PancakeSwap liquidity source is unavailable at spawn
+- **THEN** a recommended-preset default watchlist is used and agent creation proceeds
+
+#### Scenario: Ranking stays off the money path
+- **WHEN** the scheduler runs a trading cycle
+- **THEN** no PancakeSwap liquidity-ranking call is made during the cycle
+
+### Requirement: LLM off the money path
+The LLM MUST NOT touch the money path; it MAY write journal prose only (D6). All money-touching decisions MUST be deterministic code.
+
+#### Scenario: Trade proceeds without LLM
+- **WHEN** the journal LLM is unavailable and a valid signal passes the fee filter and Risk Engine
+- **THEN** the trade still executes or skips based on deterministic code only

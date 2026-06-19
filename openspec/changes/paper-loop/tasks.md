@@ -1,0 +1,51 @@
+## 1. Backend — models & store
+
+- [ ] 1.1 Define core types in `models.py` (`Signal`, `MarketSnapshot`, `VerifiedQuote`, `Fill`, `Balances`, `EvaluationConfig`, `Watchlist`/`WatchlistEntry`, `Metrics`, `EquitySnapshot`, `Trade`, `JournalEntry`, `RiskBlock`)
+- [ ] 1.2 `store.py`: aiosqlite schema + DAOs for agents, trades, equity_snapshots, journal, risk_blocks, evaluation_state, config_versions, lifecycle_events — every table carries `agent_id`
+- [ ] 1.3 Startup migration + seed exactly one agent with Balanced EvaluationConfig (`market_mode=spot`, `promotion_mode=manual`) and a recommended-preset default `watchlist` (3–5 ranked symbols, fee tier resolved per token) on the versioned config row
+- [ ] 1.4 acceptance: `test_store_roundtrip` green (trade + snapshot + journal persist and read back)
+
+## 2. Backend — market, quotes, portfolio
+
+- [ ] 2.1 `quotes.py`: `QuoteVerifier` protocol + `VerifiedQuote`; divergence (`max_quote_divergence_bps`) and stale (`max_block_age_s`) guards raising `QuoteDivergence`/`QuoteStale`/`InsufficientLiquidity`
+- [ ] 2.2 `market.py`: deterministic seeded `ReplayFeed` implementing the verifier over the active `watchlist` (price series, fee tiers, gas_usd, block age per symbol)
+- [ ] 2.3 `portfolio.py`: mark-to-market spot portfolio; equity marks to current verified price each cycle
+- [ ] 2.4 `liquidity.py`: `LiquiditySource` protocol — ranks eligible-149 by PancakeSwap pool liquidity → top ~7 candidates (fee tier per token) + recommended presets (Core-3/Balanced-4/Diversified-5); interface-backed with a deterministic fixture; runs off the money path with a recommended-preset fallback when the live source is down
+- [ ] 2.5 acceptance: `test_portfolio_marks_to_price` + `test_quote_guards` + `test_seeded_watchlist_and_loop_scope` + `test_liquidity_ranking_and_presets` + `test_ranking_off_money_path` + `test_source_unavailable_falls_back` green
+
+## 3. Backend — signals, fees, execution
+
+- [ ] 3.1 `signals.py`: `SignalEngine` protocol (`generate`, `should_exit`) + `RandomSignalEngine` (spot: BUY/SELL/HOLD/STAND_ASIDE only, never SHORT)
+- [ ] 3.2 `fees.py`: two-stage filter — `pre_check()` (mid + static cost) and `check()` (`expected_edge > min_edge_cost_multiple × total_cost` from `VerifiedQuote`)
+- [ ] 3.3 `execution.py`: `Executor` protocol + `PaperExecutor` pessimistic fill (`fill_price`, `fill_cost` per API & DSL §1, on the verified quote — TWAK-sourced in prod, replay in tests); reject SHORT on spot
+- [ ] 3.4 acceptance: `test_paper_fill_pessimistic` + `test_fee_filter_rejects_small_edge` + `test_stub_never_shorts_spot` green
+
+## 4. Backend — risk engine
+
+- [ ] 4.1 `risk.py`: `RiskEngine` pre-trade `evaluate()` returning `VetoResult`; rules from EvaluationConfig (daily DD, max DD, consecutive-loss stand-aside)
+- [ ] 4.2 Emit `risk_veto`: write `risk/blocks` row (`layer: policy`), journal entry naming the rule, publish WS event; map to `RISK_VETO` on user actions
+- [ ] 4.3 Paper-breach handling: log + journal + mark config run failed; keep paper-trading (no status change)
+- [ ] 4.4 Eligibility signal: ELIGIBLE iff positive expectancy after fees + `trade_floor` met + no max-DD breach; else "Evaluating", extend window if floor unmet
+- [ ] 4.5 acceptance: `test_risk_veto_emitted` + `test_consecutive_loss_standaside` + `test_eligibility_window_extends` green
+
+## 5. Backend — paper loop
+
+- [ ] 5.1 `journal.py`: deterministic-template journal writer (LLM optional, off money path)
+- [ ] 5.2 `events.py`: in-process WS pub/sub hub
+- [ ] 5.3 `loop.py`: asyncio scheduler with a single-tick entrypoint — pull → signal → `pre_check` → verify → `check` → risk → execute/skip → snapshot → journal; skip-and-journal on quote failure (no mid fallback)
+- [ ] 5.4 acceptance: `test_one_cycle_completes` + `test_cycle_skip_and_journal_on_quote_fail` green
+
+## 6. API & WebSocket (＋ contract freeze)
+
+- [ ] 6.1 `api.py`: REST routers — `GET /agents`, `GET /agents/{id}` + `/agents/current` alias, `…/equity`, `…/trades`, `…/journal`, `…/evaluation`, `…/risk/objectives`, `…/risk/blocks`, `GET …/watchlist/candidates` (ranked candidates + presets), `PUT …/watchlist` (commit selection as new versioned config)
+- [ ] 6.2 `ws.py`: `/ws/agents/{id}` pushing `snapshot`, `trade`, `journal_entry`, `risk_veto`, `status_change`; localhost open without token
+- [ ] 6.3 Wire loop + WS hub into `main.py` startup; **export OpenAPI; regenerate `packages/api-types` — this is the contract freeze that unblocks the `dashboard` change**
+- [ ] 6.4 acceptance: `test_api_equity_trades_journal` + `test_ws_pushes_snapshot_and_risk_veto` + `test_watchlist_candidates_and_commit` green
+
+## 7. Integration & commit (backend)
+
+- [ ] 7.1 End-to-end: `just api-dev` boots the API; agent paper-trades headless; API serves `equity`/`trades`/`journal`; WS pushes `snapshot`/`risk_veto` (verify with a WS client, no UI needed)
+- [ ] 7.2 Manual check: tighten a rule → real `risk_veto` appears in journal + risk blocks + over WS
+- [ ] 7.3 `openspec validate paper-loop --strict` passes; `uv run pytest -q` green; `packages/api-types` regenerated and committed
+- [ ] 7.4 First git commit on a branch (`paper-loop` acceptance green)
+- [ ] 7.5 acceptance: full backend `pytest` suite green

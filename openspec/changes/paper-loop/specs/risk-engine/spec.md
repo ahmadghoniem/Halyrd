@@ -1,0 +1,49 @@
+## ADDED Requirements
+
+### Requirement: Two-stage fee filter before risk
+A two-stage fee filter MUST run before the Risk Engine (API & DSL §1): a cheap `pre_check()` on CMC/replay mid + static cost guess gates whether a quote is fetched, then `check()` on the verified quote requires `expected_edge_usd > min_edge_cost_multiple × (fee_usd + gas_usd + slippage_usd)`. A blocked trade MUST be skipped with a journal entry explaining the fee rejection.
+
+#### Scenario: Edge too small vs cost
+- **WHEN** expected edge is below `min_edge_cost_multiple` times the verified total cost
+- **THEN** the trade is skipped
+- **AND** a journal entry records "edge too small vs cost"
+
+### Requirement: Pre-trade policy veto
+The Risk Engine MUST evaluate every costed order before execution and, when a configured rule would be breached, veto it and emit the `risk_veto` domain event — journaled, recorded under `risk/blocks` with `layer: policy`, pushed over WebSocket as `risk_veto`, and returned as `RISK_VETO` when a user action triggers it (Architecture §3.4).
+
+#### Scenario: Veto emitted on rule breach (paper)
+- **GIVEN** a PAPER agent with a tight daily-drawdown rule
+- **WHEN** a proposed order would push daily drawdown past the configured limit
+- **THEN** the order is vetoed and not executed
+- **AND** a `risk/blocks` row is written with `layer: policy` naming the rule
+- **AND** a `risk_veto` WebSocket event is pushed
+- **AND** the matching journal entry names the rule
+
+### Requirement: Paper-breach logging continues trading
+In PAPER mode a drawdown breach MUST be logged and journaled while the agent keeps paper-trading; live demotion/lockout behavior is out of scope until live execution exists (Architecture §3.4 paper column; D1/D2 live behavior deferred to Change #2b).
+
+#### Scenario: Max-DD breach on paper keeps practising
+- **WHEN** a PAPER agent's equity snapshot breaches `max_drawdown_pct`
+- **THEN** the breach is logged and journaled and the config run is marked failed
+- **AND** the agent continues paper-trading (no status change in the Spine)
+
+### Requirement: Consecutive-loss stand-aside
+On reaching `max_consecutive_losses` the Risk Engine MUST stand aside (pause new entries for a cooldown) rather than size down (Architecture §3.4).
+
+#### Scenario: Streak circuit-breaker
+- **WHEN** `max_consecutive_losses` is reached and a new entry signal arrives
+- **THEN** the order is vetoed until the cooldown completes
+
+### Requirement: EvaluationConfig Balanced default
+A new agent created without a custom config MUST carry a versioned EvaluationConfig with the Balanced preset: `max_drawdown_pct=20`, `daily_drawdown_pct=8`, `max_consecutive_losses=4`, `eval_window_days=7`, `trade_floor=10`, `market_mode=spot`, `promotion_mode=manual` (Architecture §4.2, appendix schema). The profitability definition MUST be fixed across presets (D4).
+
+#### Scenario: Balanced on spawn
+- **WHEN** an agent is seeded without custom config
+- **THEN** its EvaluationConfig is Balanced with the values above and `market_mode=spot`
+
+### Requirement: Eligibility signal
+The Risk Engine MUST compute an eligibility signal: ELIGIBLE when, over the evaluation window, there is positive expectancy after fees, at least `trade_floor` closed trades, and no max-drawdown breach; otherwise the state stays "Evaluating" and the window extends if the trade floor is unmet (D4). Eligibility is a signal only — it MUST NOT trigger any automatic action.
+
+#### Scenario: Trade floor not met
+- **WHEN** the window elapses with positive expectancy but closed trades below `trade_floor`
+- **THEN** the state remains "Evaluating" and the window extends

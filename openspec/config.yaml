@@ -1,0 +1,47 @@
+schema: spec-driven
+
+context: |
+  Project: Halyrd (halyrd.xyz) — BNB Hack AI Trading Agent Edition.
+  Tracks: Track 1 (live TWAK agent, Jun 22–28) + Track 2 (CMC Strategy Skill, due Jun 21).
+
+  Stack (locked, D17):
+  - Backend: Python FastAPI + asyncio + SQLite in apps/api (uv)
+  - Frontend: TanStack Start target; apps/dashboard currently Vite+React scaffold booting via turbo
+  - Bridge: packages/api-types — OpenAPI-generated TS (no runtime type-sharing)
+  - Monorepo: Turborepo + pnpm for JS; apps/api thin package.json shells to uv; justfile cross-language
+  - Execution: PaperExecutor (MVP) → LiveExecutor via TWAK (Change #2b)
+  - Market data: CMC Agent Hub MCP
+  - Identity: bnbagent SDK ERC-8004 BSC testnet (Change #2a)
+
+  Canonical design docs (link sections — do not duplicate API shapes):
+  - docs/Halyrd — Architecture.md
+  - docs/Halyrd — Frontend.md
+  - docs/API & DSL Reference.md
+  - docs/Track 2 — CMC Strategy Skill.md
+
+  Monorepo rules (skills/monorepo-conventions/SKILL.md):
+  - No root .env — apps/api/.env and apps/dashboard/.env only
+  - No root tsconfig/eslint — packages/typescript-config + packages/eslint-config (@repo/*)
+  - Root package.json delegates only: turbo run <task>
+  - One OpenSpec change per vertical slice (D22), not per module
+  - SignalEngine stub until post-MVP strategy (D19)
+  - API paths: /agents/{id}/… with /agents/current alias
+
+  Acceptance: tasks.md checkboxes; acceptance = named pytest/vitest green.
+
+rules:
+  proposal:
+    - Link to vault doc sections by name; never paste full REST/WS payload tables
+    - Explicit in-scope and out-of-scope for this slice only
+    - Name the change after the slice (e.g. paper-loop, dashboard)
+  specs:
+    - Use GIVEN/WHEN/THEN scenario format
+    - Reference error codes from docs/API & DSL Reference.md §4 when applicable
+  design:
+    - Name Python modules under apps/api/src/halyrd_api/
+    - Name React routes under apps/dashboard/src/
+    - Note PaperExecutor vs LiveExecutor wiring explicitly
+  tasks:
+    - Checkbox altitude only — one line per task
+    - Group backend → API → frontend → tests
+    - End each group with acceptance: <named test> green

@@ -1,0 +1,6 @@
+{
+  "name": "@halyrd/www",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Halyrd.xyz public marketing site (landing + /roadmap + /releases). Astro — build post-launch."
+}

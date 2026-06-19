@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>paper-loop — backend spec review</title>
+<style>
+  :root{
+    --bg:#0b0d10; --panel:#12161b; --panel-2:#161b22; --line:#222a33;
+    --ink:#e6edf3; --muted:#9aa7b4; --faint:#6b7785;
+    --accent:#5eead4; --accent-dim:#2dd4bf; --warn:#fbbf24; --bad:#f87171; --good:#34d399;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55;font-size:15px}
+  .wrap{max-width:1040px;margin:0 auto;padding:48px 24px 96px}
+  header.top{border-bottom:1px solid var(--line);padding-bottom:28px;margin-bottom:36px}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-dim)}
+  h1{font-size:30px;margin:.3em 0 .15em;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:16px;max-width:70ch}
+  .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+  .chip{font-family:var(--mono);font-size:12px;background:var(--panel);border:1px solid var(--line);color:var(--muted);padding:5px 10px;border-radius:6px}
+  .chip b{color:var(--ink);font-weight:600}
+  h2{font-size:20px;margin:48px 0 6px;letter-spacing:-.01em;scroll-margin-top:20px}
+  h2 .num{font-family:var(--mono);color:var(--faint);font-size:15px;margin-right:10px}
+  h2.sec{border-top:1px solid var(--line);padding-top:40px}
+  .lead{color:var(--muted);max-width:78ch;margin:.3em 0 1.4em}
+  .callout{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:16px 18px;margin:18px 0}
+  .callout h3{margin:0 0 6px;font-size:14px;color:var(--accent)}
+  .callout p{margin:0;color:var(--muted)}
+  /* pipeline */
+  .pipe{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0;font-family:var(--mono);font-size:12.5px}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-width:88px;text-align:center;color:var(--ink)}
+  .step small{display:block;color:var(--faint);font-size:10.5px;margin-top:3px}
+  .arrow{align-self:center;color:var(--faint)}
+  .step.gate{border-color:#3a4b3f}
+  .step.veto{border-color:#4b3a3a}
+  /* grid cards */
+  .cap{border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:16px 0;overflow:hidden}
+  .cap>summary{cursor:pointer;list-style:none;padding:14px 18px;display:flex;align-items:center;gap:12px;background:var(--panel-2)}
+  .cap>summary::-webkit-details-marker{display:none}
+  .cap>summary:hover{background:#1a2027}
+  .cap .tag{font-family:var(--mono);font-size:11px;color:var(--bg);background:var(--accent);padding:3px 8px;border-radius:5px;font-weight:600}
+  .cap .capname{font-family:var(--mono);font-size:14px;color:var(--ink)}
+  .cap .capcount{margin-left:auto;color:var(--faint);font-size:12px;font-family:var(--mono)}
+  .cap .body{padding:6px 18px 16px}
+  .req{border-top:1px solid var(--line);padding:16px 0}
+  .req:first-child{border-top:none}
+  .req h4{margin:0 0 4px;font-size:15px}
+  .req .modal{font-family:var(--mono);font-size:11px;padding:1px 6px;border-radius:4px;margin-left:8px;vertical-align:middle}
+  .must{background:#3a2326;color:#fca5a5}
+  .should{background:#3a3320;color:#fcd34d}
+  .req p.desc{color:var(--muted);margin:.2em 0 .8em;font-size:14px}
+  .scn{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0;font-size:13px}
+  .scn .sname{font-family:var(--mono);font-size:12px;color:var(--accent-dim);margin-bottom:6px}
+  .scn ul{margin:0;padding-left:0;list-style:none}
+  .scn li{padding:2px 0;color:var(--muted)}
+  .scn li b{font-family:var(--mono);font-size:11px;color:var(--ink);display:inline-block;min-width:54px}
+  /* table */
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--faint);font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+  td code,.mono{font-family:var(--mono);font-size:12.5px}
+  td code{color:var(--accent-dim)}
+  /* invariants */
+  .inv{display:grid;grid-template-columns:1fr;gap:10px;margin:16px 0}
+  .invrow{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:12px 14px}
+  .invrow .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:7px}
+  .invrow .t{font-weight:600;font-size:14px}
+  .invrow .d{color:var(--muted);font-size:13px;margin-top:2px}
+  /* checklist */
+  .check{list-style:none;padding:0;margin:14px 0}
+  .check li{display:flex;gap:11px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .check input{margin-top:3px;width:16px;height:16px;accent-color:var(--accent-dim);flex:none}
+  .check label{color:var(--muted);font-size:14px}
+  .check label b{color:var(--ink);font-weight:600}
+  .module{font-family:var(--mono);color:var(--accent-dim)}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:720px){.twocol{grid-template-columns:1fr}}
+  footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--line);color:var(--faint);font-size:12.5px;font-family:var(--mono)}
+  a{color:var(--accent-dim)}
+  .toc{font-family:var(--mono);font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px}
+  .toc a{text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="eyebrow">Pre-delegation spec review</div>
+    <h1>paper-loop — backend specification</h1>
+    <p class="sub">Read this before handing the change to the Kimi 2.7 coder. It is the human-review pass over the three backend capability specs, their requirements + scenarios, the build order, and the load-bearing invariants the implementer must not violate.</p>
+    <div class="meta">
+      <span class="chip">change <b>paper-loop</b></span>
+      <span class="chip">capabilities <b>3</b></span>
+      <span class="chip">requirements <b>16</b></span>
+      <span class="chip">tasks <b>31</b> (7 groups)</span>
+      <span class="chip">mode <b>PAPER · headless · offline</b></span>
+      <span class="chip">validate <b>openspec validate paper-loop --strict ✓</b></span>
+    </div>
+    <nav class="toc">
+      <a href="#context">1 Context</a>
+      <a href="#pipeline">2 The loop</a>
+      <a href="#modules">3 Modules</a>
+      <a href="#caps">4 Capabilities &amp; scenarios</a>
+      <a href="#tasks">5 Build order</a>
+      <a href="#invariants">6 Invariants</a>
+      <a href="#checklist">7 Reviewer checklist</a>
+    </nav>
+  </header>
+
+  <h2 id="context"><span class="num">01</span>Context — what this change is and isn't</h2>
+  <p class="lead">paper-loop is the <b>backend half</b> of the first vertical slice (the spine). It proves the policy layer end-to-end — a headless paper agent that pulls data, decides, risk-checks, fills on an honest quote, and emits a real <code>risk_veto</code> — provable entirely through pytest and the API, with <b>no UI</b>. Its sibling <code>dashboard</code> change consumes the OpenAPI contract this change freezes (task&nbsp;6.3).</p>
+  <div class="callout">
+    <h3>The seam that makes parallel work safe</h3>
+    <p>This change owns everything up to and including the <span class="mono">OpenAPI → packages/api-types</span> export. That export is the contract freeze. The dashboard is built against it in parallel. A field the frontend later needs is a small follow-up change, not a reason to reopen this one — archive paper-loop on its own (backend) acceptance.</p>
+  </div>
+  <div class="twocol">
+    <div class="callout" style="border-left-color:var(--good)">
+      <h3 style="color:var(--good)">In scope</h3>
+      <p>SQLite store · price-aware portfolio · SignalEngine protocol + Random stub · asyncio loop · two-stage fee filter · Risk Engine policy veto · PaperExecutor pessimistic fill · QuoteVerifier (replay-backed) · versioned watchlist + liquidity ranking · minimal FastAPI + WS · OpenAPI → api-types.</p>
+    </div>
+    <div class="callout" style="border-left-color:var(--bad)">
+      <h3 style="color:var(--bad)">Out of scope (later changes)</h3>
+      <p>All frontend (→ dashboard) · LiveExecutor / TWAK / twak_block / kill switch (2b) · real TWAK <span class="mono">--quote-only</span> wiring (2b) · ERC-8004 identity (2a) · promotion/demotion/lockout transitions (2b) · DSL compiler / backtest (deferred) · futures (D20).</p>
+    </div>
+  </div>
+
+  <h2 id="pipeline" class="sec"><span class="num">02</span>The money path — one scheduler cycle</h2>
+  <p class="lead">Every cycle runs this exact order. The loop exposes a <b>single-tick entrypoint</b> so tests drive cycles synchronously. The cycle must complete and journal even when nothing trades.</p>
+  <div class="pipe">
+    <div class="step">pull<small>market data</small></div><span class="arrow">→</span>
+    <div class="step">signal<small>SignalEngine</small></div><span class="arrow">→</span>
+    <div class="step gate">pre_check<small>cheap fee gate</small></div><span class="arrow">→</span>
+    <div class="step">verify<small>QuoteVerifier</small></div><span class="arrow">→</span>
+    <div class="step gate">check<small>real fee filter</small></div><span class="arrow">→</span>
+    <div class="step veto">risk<small>policy veto</small></div><span class="arrow">→</span>
+    <div class="step">execute<small>or skip</small></div><span class="arrow">→</span>
+    <div class="step">snapshot<small>mark equity</small></div><span class="arrow">→</span>
+    <div class="step">journal<small>always</small></div>
+  </div>
+  <div class="callout" style="border-left-color:var(--warn)">
+    <h3 style="color:var(--warn)">On any quote failure → skip &amp; journal. Never fall back to mid.</h3>
+    <p>Divergence beyond <code>max_quote_divergence_bps</code> or block age beyond <code>max_block_age_s</code> → record the reason (<span class="mono">divergence | stale | liquidity</span>) and skip. Falling back to CMC/replay mid would silently reintroduce the dishonest fill the verifier exists to prevent.</p>
+  </div>
+
+  <h2 id="modules" class="sec"><span class="num">03</span>Module map — <span class="mono" style="font-size:16px">apps/api/src/halyrd_api/</span></h2>
+  <table>
+    <thead><tr><th>Module</th><th>Responsibility</th><th>Protocol-first seam (swapped in 2b)</th></tr></thead>
+    <tbody>
+      <tr><td><code>models.py</code></td><td>pydantic + dataclasses for every domain type</td><td>—</td></tr>
+      <tr><td><code>store.py</code></td><td>aiosqlite schema + DAOs, <span class="mono">agent_id</span> on every table</td><td>—</td></tr>
+      <tr><td><code>portfolio.py</code></td><td>mark-to-market spot portfolio</td><td>—</td></tr>
+      <tr><td><code>quotes.py</code></td><td><code>QuoteVerifier</code> protocol + guards</td><td>real TWAK <span class="mono">--quote-only</span> source</td></tr>
+      <tr><td><code>market.py</code></td><td><code>ReplayFeed</code> implementing the verifier</td><td>replaced by live feed</td></tr>
+      <tr><td><code>signals.py</code></td><td><code>SignalEngine</code> protocol + <code>RandomSignalEngine</code></td><td>heuristic / compiled-spec engine</td></tr>
+      <tr><td><code>liquidity.py</code></td><td><code>LiquiditySource</code> ranker (off money path, fixture-backed)</td><td>real PancakeSwap pool query</td></tr>
+      <tr><td><code>fees.py</code></td><td>two-stage filter (<code>pre_check</code>, <code>check</code>)</td><td>—</td></tr>
+      <tr><td><code>risk.py</code></td><td><code>RiskEngine</code>, EvaluationConfig, eligibility</td><td>—</td></tr>
+      <tr><td><code>execution.py</code></td><td><code>Executor</code> protocol + <code>PaperExecutor</code></td><td><code>LiveExecutor</code></td></tr>
+      <tr><td><code>journal.py</code></td><td>deterministic-template writer (LLM optional, off money path)</td><td>—</td></tr>
+      <tr><td><code>events.py</code></td><td>in-process WS pub/sub hub</td><td>—</td></tr>
+      <tr><td><code>loop.py</code></td><td>asyncio scheduler + single-tick entrypoint</td><td>—</td></tr>
+      <tr><td><code>api.py</code> / <code>ws.py</code></td><td>REST routers / <span class="mono">/ws/agents/{id}</span></td><td>more endpoints + events</td></tr>
+      <tr><td><code>main.py</code></td><td>app wiring; startup seeds one agent + starts loop</td><td>—</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="caps" class="sec"><span class="num">04</span>Capabilities, requirements &amp; scenarios</h2>
+  <p class="lead">Three capability specs. Each requirement carries its normative verb (<span class="modal must">MUST</span> / <span class="modal should">SHALL</span>) and the GIVEN/WHEN/THEN scenarios that become acceptance tests. Click a capability to expand.</p>
+
+  <details class="cap" open>
+    <summary><span class="tag">agent-core</span><span class="capname">store · portfolio · signals · loop · watchlist</span><span class="capcount">7 requirements</span></summary>
+    <div class="body">
+
+      <div class="req">
+        <h4>Paper scheduler loop<span class="modal should">SHALL</span></h4>
+        <p class="desc">Asyncio loop (15–30 min cadence; on-demand tick in tests) runs the full money path each cycle and completes without crashing even on a skip.</p>
+        <div class="scn"><div class="sname">Scenario: One complete paper cycle</div><ul>
+          <li><b>GIVEN</b> agent in PAPER mode with a seeded replay feed</li>
+          <li><b>WHEN</b> the scheduler fires one cycle</li>
+          <li><b>THEN</b> data pulled, <code>generate()</code> called, fee + risk run in order</li>
+          <li><b>AND</b> cycle completes and journals even on a skip</li>
+        </ul></div>
+      </div>
+
+      <div class="req">
+        <h4>Pluggable SignalEngine stub<span class="modal must">MUST</span></h4>
+        <p class="desc">Built against the <code>SignalEngine</code> protocol with a <code>RandomSignalEngine</code> so the build never waits on a strategy (D19).</p>
+        <div class="scn"><div class="sname">Scenario: Stub satisfies protocol on spot</div><ul>
+          <li><b>WHEN</b> <code>RandomSignalEngine.generate()</code> called in spot mode</li>
+          <li><b>THEN</b> signal ∈ {BUY, SELL, HOLD, STAND_ASIDE}</li>
+          <li><b>AND</b> SHORT is never emitted on spot</li>
+        </ul></div>
+      </div>
+
+      <div class="req">
+        <h4>Price-aware portfolio<span class="modal should">SHALL</span></h4>
+        <p class="desc">Virtual spot portfolio marked to the current verified price each cycle — drawdown is never price-blind.</p>
+        <div class="scn"><div class="sname">Scenario: Equity marks to price</div><ul>
+          <li><b>WHEN</b> a position is open and the feed advances price</li>
+          <li><b>THEN</b> the next snapshot reflects the mark-to-market change with no trade</li>
+        </ul></div>
+      </div>
+
+      <div class="req">
+        <h4>SQLite persistence<span class="modal should">SHALL</span></h4>
+        <p class="desc">Persist agents, trades, hourly equity, journal, risk blocks, evaluation state, versioned configs — <span class="mono">agent_id</span> on every table. Seed exactly one agent.</p>
+        <div class="scn"><div class="sname">Scenario: Trade roundtrip</div><ul>
+          <li><b>WHEN</b> a completed paper trade is written</li>
+          <li><b>THEN</b> <code>GET /agents/current/trades</code> returns it with <span class="mono">phase=paper</span></li>
+        </ul></div>
+        <div class="scn"><div class="sname">Scenario: Single seeded agent</div><ul>
+          <li><b>WHEN</b> <code>GET /agents</code> is called</li>
+          <li><b>THEN</b> array length is 1 and <code>/agents/current</code> resolves to it</li>
+        </ul></div>
+      </div>
+
+      <div class="req">
+        <h4>Versioned watchlist as tradeable universe<span class="modal must">MUST</span></h4>
+        <p class="desc">Watchlist lives on the versioned config (not a constant). Seed a recommended-preset default of 3–5 symbols, fee tier per token. New selection → new config version. Loop/feed/portfolio trade only the active set.</p>
+        <div class="scn"><div class="sname">Scenario: Seeded default watchlist</div><ul>
+          <li><b>WHEN</b> an agent is seeded without a custom watchlist</li>
+          <li><b>THEN</b> its config carries a 3–5 symbol preset default, each with a fee tier</li>
+        </ul></div>
+        <div class="scn"><div class="sname">Scenario: Loop trades only the watchlist</div><ul>
+          <li><b>WHEN</b> the scheduler runs a cycle</li>
+          <li><b>THEN</b> signals and fills are produced only for active-watchlist symbols</li>
+        </ul></div>
+      </div>
+
+      <div class="req">
+        <h4>Liquidity-ranked watchlist candidates<span class="modal must">MUST</span></h4>
+        <p class="desc">Rank eligible tokens by PancakeSwap pool liquidity via <code>LiquiditySource</code>; expose ~7 candidates + named presets (Core-3 / Balanced-4 / Diversified-5). Ranking runs only at spawn/on-demand — <b>never per-cycle</b> — and is fixture-backed; falls back to a preset default if the source is down.</p>
+        <div class="scn"><div class="sname">Scenario: Ranked candidates with presets</div><ul>
+          <li><b>WHEN</b> candidates are requested for spawn</li>
+          <li><b>THEN</b> top candidates returned ranked by liquidity, each with a fee tier</li>
+          <li><b>AND</b> ≥1 preset selects a 3–5 symbol subset</li>
+        </ul></div>
+        <div class="scn"><div class="sname">Scenario: Ranking stays off the money path</div><ul>
+          <li><b>WHEN</b> the scheduler runs a trading cycle</li>
+          <li><b>THEN</b> no liquidity-ranking call is made during the cycle</li>
+        </ul></div>
+        <div class="scn"><div class="sname">Scenario: Source unavailable falls back</div><ul>
+          <li><b>WHEN</b> the live source is unavailable at spawn</li>
+          <li><b>THEN</b> a preset default is used and agent creation proceeds</li>
+        </ul></div>
+      </div>
+
+      <div class="req">
+        <h4>LLM off the money path<span class="modal must">MUST</span></h4>
+        <p class="desc">The LLM may write journal prose only (D6). Every money-touching decision is deterministic code.</p>
+        <div class="scn"><div class="sname">Scenario: Trade proceeds without LLM</div><ul>
+          <li><b>WHEN</b> the journal LLM is unavailable and a valid signal passes fee + risk</li>
+          <li><b>THEN</b> the trade executes or skips on deterministic code only</li>
+        </ul></div>
+      </div>
+    </div>
+  </details>
+
+  <details class="cap" open>
+    <summary><span class="tag">risk-engine</span><span class="capname">fee filter · veto · breach · eligibility</span><span class="capcount">6 requirements</span></summary>
+    <div class="body">
+
+      <div class="req">
+        <h4>Two-stage fee filter before risk<span class="modal must">MUST</span></h4>
+        <p class="desc">Cheap <code>pre_check()</code> on mid + static cost gates the quote; <code>check()</code> on the verified quote requires <span class="mono">expected_edge_usd &gt; min_edge_cost_multiple × (fee+gas+slippage)</span>. Blocked → skip + journal.</p>
+        <div class="scn"><div class="sname">Scenario: Edge too small vs cost</div><ul>
+          <li><b>WHEN</b> edge &lt; multiple × verified total cost</li>
+          <li><b>THEN</b> trade is skipped</li>
+          <li><b>AND</b> journal records "edge too small vs cost"</li>
+        </ul></div>
+      </div>
+
+      <div class="req">
+        <h4>Pre-trade policy veto<span class="modal must">MUST</span> — headline acceptance</h4>
+        <p class="desc">Every costed order is evaluated; a breach vetoes it and emits <code>risk_veto</code> — journaled, written to <span class="mono">risk/blocks (layer: policy)</span>, pushed over WS, returned as <code>RISK_VETO</code> on user actions.</p>
+        <div class="scn"><div class="sname">Scenario: Veto emitted on rule breach (paper)</div><ul>
+          <li><b>GIVEN</b> a PAPER agent with a tight daily-drawdown rule</li>
+          <li><b>WHEN</b> a proposed order would breach the limit</li>
+          <li><b>THEN</b> order vetoed and not executed</li>
+          <li><b>AND</b> a <span class="mono">risk/blocks</span> row (layer: policy) names the rule</li>
+          <li><b>AND</b> a <code>risk_veto</code> WS event is pushed</li>
+          <li><b>AND</b> the journal entry names the rule</li>
+        </ul></div>
+      </div>
+
+      <div class="req">
+        <h4>Paper-breach logging continues trading<span class="modal must">MUST</span></h4>
+        <p class="desc">In PAPER a drawdown breach is logged + journaled while the agent keeps trading. Live demotion/lockout is deferred to 2b.</p>
+        <div class="scn"><div class="sname">Scenario: Max-DD breach on paper keeps practising</div><ul>
+          <li><b>WHEN</b> equity breaches <code>max_drawdown_pct</code></li>
+          <li><b>THEN</b> breach logged + journaled, config run marked failed</li>
+          <li><b>AND</b> agent keeps paper-trading (no status change)</li>
+        </ul></div>
+      </div>
+
+      <div class="req">
+        <h4>Consecutive-loss stand-aside<span class="modal must">MUST</span></h4>
+        <p class="desc">On <code>max_consecutive_losses</code> the engine stands aside (cooldown) rather than sizing down.</p>
+        <div class="scn"><div class="sname">Scenario: Streak circuit-breaker</div><ul>
+          <li><b>WHEN</b> the streak is reached and a new entry signal arrives</li>
+          <li><b>THEN</b> the order is vetoed until cooldown completes</li>
+        </ul></div>
+      </div>
+
+      <div class="req">
+        <h4>EvaluationConfig Balanced default<span class="modal must">MUST</span></h4>
+        <p class="desc">Default versioned config: <span class="mono">max_drawdown_pct=20, daily_drawdown_pct=8, max_consecutive_losses=4, eval_window_days=7, trade_floor=10, market_mode=spot, promotion_mode=manual</span>. Profitability definition fixed across presets (D4).</p>
+        <div class="scn"><div class="sname">Scenario: Balanced on spawn</div><ul>
+          <li><b>WHEN</b> an agent is seeded without custom config</li>
+          <li><b>THEN</b> EvaluationConfig is Balanced with those values and spot</li>
+        </ul></div>
+      </div>
+
+      <div class="req">
+        <h4>Eligibility signal<span class="modal must">MUST</span></h4>
+        <p class="desc">ELIGIBLE iff positive expectancy after fees + ≥ <code>trade_floor</code> closed trades + no max-DD breach over the window; else "Evaluating", window extends if floor unmet. Signal only — never auto-acts.</p>
+        <div class="scn"><div class="sname">Scenario: Trade floor not met</div><ul>
+          <li><b>WHEN</b> window elapses with positive expectancy but trades &lt; floor</li>
+          <li><b>THEN</b> state stays "Evaluating" and the window extends</li>
+        </ul></div>
+      </div>
+    </div>
+  </details>
+
+  <details class="cap" open>
+    <summary><span class="tag">execution</span><span class="capname">Executor · pessimistic fill · QuoteVerifier · skip</span><span class="capcount">4 requirements</span></summary>
+    <div class="body">
+
+      <div class="req">
+        <h4>Executor protocol<span class="modal must">MUST</span></h4>
+        <p class="desc"><code>PaperExecutor</code> implements <code>Executor</code> (<span class="mono">market_mode, quote, execute, portfolio</span>) so a future <code>LiveExecutor</code> is interchangeable and the brain can't tell the mode. Spot rejects SHORT.</p>
+        <div class="scn"><div class="sname">Scenario: Spot rejects SHORT</div><ul>
+          <li><b>WHEN</b> a SHORT order reaches the spot executor</li>
+          <li><b>THEN</b> the order is rejected</li>
+        </ul></div>
+      </div>
+
+      <div class="req">
+        <h4>PaperExecutor pessimistic fill model<span class="modal must">MUST</span></h4>
+        <p class="desc"><span class="mono">fill_price = exec_price × (1 + slippage_bps/1e4)</span> (worse side), <span class="mono">fill_cost = notional × fee_bps/1e4 + gas_usd</span>. Never fills at mid.</p>
+        <div class="scn"><div class="sname">Scenario: Paper fill honesty</div><ul>
+          <li><b>WHEN</b> executing a BUY from a <code>VerifiedQuote</code></li>
+          <li><b>THEN</b> <code>fill_price</code> is worse than <code>exec_price</code> by slippage</li>
+          <li><b>AND</b> <code>fill_cost</code> includes <code>fee_bps</code> and <code>gas_usd</code></li>
+        </ul></div>
+      </div>
+
+      <div class="req">
+        <h4>QuoteVerifier interface, replay-backed<span class="modal must">MUST</span></h4>
+        <p class="desc">Standalone <code>QuoteVerifier</code> returns a <code>VerifiedQuote</code>. In this slice a deterministic replay feed backs it (offline, reproducible); real source (TWAK <span class="mono">--quote-only</span>) lands in 2b behind the same interface.</p>
+        <div class="scn"><div class="sname">Scenario: Replay quote drives paper fill</div><ul>
+          <li><b>WHEN</b> the loop requests a quote for a watchlist pair</li>
+          <li><b>THEN</b> the verifier returns a <code>VerifiedQuote</code> (exec_price, fee_bps, gas_usd, block_age_s…)</li>
+          <li><b>AND</b> the executor fills against it</li>
+        </ul></div>
+      </div>
+
+      <div class="req">
+        <h4>Skip-and-journal on quote failure<span class="modal must">MUST</span></h4>
+        <p class="desc">On divergence/stale/illiquidity → skip + journal; never fall back to mid. Record reason (<span class="mono">divergence|stale|liquidity</span>) + code (<code>QUOTE_DIVERGENCE|QUOTE_STALE|INSUFFICIENT_LIQUIDITY</code>).</p>
+        <div class="scn"><div class="sname">Scenario: Divergence skip</div><ul>
+          <li><b>WHEN</b> verified price diverges beyond <code>max_quote_divergence_bps</code></li>
+          <li><b>THEN</b> agent skips + journals; no fill, no mid fallback</li>
+        </ul></div>
+      </div>
+    </div>
+  </details>
+
+  <h2 id="tasks" class="sec"><span class="num">05</span>Build order → acceptance tests</h2>
+  <p class="lead">Seven groups; each ends in named tests that gate it. The implementer ticks boxes as tests go green. Group 6 contains the contract freeze.</p>
+  <table>
+    <thead><tr><th>#</th><th>Group</th><th>Acceptance (named tests)</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>models &amp; store</td><td><code>test_store_roundtrip</code></td></tr>
+      <tr><td>2</td><td>market, quotes, portfolio, liquidity</td><td><code>test_portfolio_marks_to_price</code> · <code>test_quote_guards</code> · <code>test_seeded_watchlist_and_loop_scope</code> · <code>test_liquidity_ranking_and_presets</code> · <code>test_ranking_off_money_path</code> · <code>test_source_unavailable_falls_back</code></td></tr>
+      <tr><td>3</td><td>signals, fees, execution</td><td><code>test_paper_fill_pessimistic</code> · <code>test_fee_filter_rejects_small_edge</code> · <code>test_stub_never_shorts_spot</code></td></tr>
+      <tr><td>4</td><td>risk engine</td><td><code>test_risk_veto_emitted</code> · <code>test_consecutive_loss_standaside</code> · <code>test_eligibility_window_extends</code></td></tr>
+      <tr><td>5</td><td>paper loop</td><td><code>test_one_cycle_completes</code> · <code>test_cycle_skip_and_journal_on_quote_fail</code></td></tr>
+      <tr><td>6</td><td>API &amp; WS <b>(＋ contract freeze)</b></td><td><code>test_api_equity_trades_journal</code> · <code>test_ws_pushes_snapshot_and_risk_veto</code> · <code>test_watchlist_candidates_and_commit</code> → then <span class="mono">OpenAPI → api-types</span></td></tr>
+      <tr><td>7</td><td>integration &amp; commit</td><td>full backend <code>pytest</code> green · <code>openspec validate paper-loop --strict</code> · first commit</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="invariants" class="sec"><span class="num">06</span>Load-bearing invariants — the implementer must not violate</h2>
+  <p class="lead">These are the rules that, if broken, make the whole thing dishonest or unsafe. Call them out explicitly when delegating.</p>
+  <div class="inv">
+    <div class="invrow"><span class="dot"></span><div><div class="t">Never fill at mid</div><div class="d">Paper fills come from the verified quote with pessimistic slippage + real fee + gas. CMC/replay mid is for the cheap pre-check only.</div></div></div>
+    <div class="invrow"><span class="dot"></span><div><div class="t">LLM off the money path</div><div class="d">No model call decides a trade. Journal prose only, and the trade must proceed if the LLM is down.</div></div></div>
+    <div class="invrow"><span class="dot"></span><div><div class="t">Quote failure → skip &amp; journal</div><div class="d">No fallback to mid on divergence/stale/illiquidity. Record reason + error code.</div></div></div>
+    <div class="invrow"><span class="dot"></span><div><div class="t">Liquidity ranking off the per-cycle path</div><div class="d">Ranking runs at spawn/on-demand only, behind a fixture-backed interface. Zero ranking calls inside a cycle.</div></div></div>
+    <div class="invrow"><span class="dot"></span><div><div class="t">agent_id on every table</div><div class="d">Fleet-shaped schema now (single seeded agent) so adding agents later is inserts, not a migration.</div></div></div>
+    <div class="invrow"><span class="dot"></span><div><div class="t">Spot never SHORTs</div><div class="d">The stub never emits SHORT; the executor rejects SHORT on spot.</div></div></div>
+    <div class="invrow"><span class="dot"></span><div><div class="t">Protocol-first seams</div><div class="d">QuoteVerifier / Executor / SignalEngine / LiquiditySource are interfaces so 2b swaps real implementations with no brain changes.</div></div></div>
+    <div class="invrow"><span class="dot"></span><div><div class="t">Deterministic &amp; offline</div><div class="d">Replay feed is seeded; the loop has a single-tick entrypoint so every acceptance test is reproducible without network.</div></div></div>
+    <div class="invrow"><span class="dot"></span><div><div class="t">PAPER-only — no live transitions</div><div class="d">No LIVE/DEMOTED state changes in this change; the risk engine runs only its paper-breach (log-and-continue) path.</div></div></div>
+  </div>
+
+  <h2 id="checklist" class="sec"><span class="num">07</span>Reviewer checklist — confirm before delegating</h2>
+  <p class="lead">Tick these off yourself. Anything unchecked is a question to resolve <em>before</em> Kimi starts, not during.</p>
+  <ul class="check">
+    <li><input type="checkbox" id="c1"><label for="c1"><b>Every requirement maps to ≥1 named test</b> in the build order, and each test name is unambiguous.</label></li>
+    <li><input type="checkbox" id="c2"><label for="c2"><b>The Balanced preset numbers</b> are the ones you actually want for live week (DD 20% / daily 8% / streak 4 / floor 10 / window 7d).</label></li>
+    <li><input type="checkbox" id="c3"><label for="c3"><b>Quote source is consistent</b> — replay now, real TWAK <span class="mono">--quote-only</span> in 2b. Aligned across the execution spec, design.md, and Architecture §3.5; QuoterV2 is an optional cross-check only.</label></li>
+    <li><input type="checkbox" id="c4"><label for="c4"><b>Default watchlist symbols</b> (the preset default, e.g. ETH/CAKE/LINK/AVAX) are confirmed against the eligible-149 with deep v3 liquidity.</label></li>
+    <li><input type="checkbox" id="c5"><label for="c5"><b>The cadence</b> (15–30 min) and <code>min_edge_cost_multiple=3</code> are sane for the account size you'll run.</label></li>
+    <li><input type="checkbox" id="c6"><label for="c6"><b>No frontend leaked into these specs</b> — all UI is in the dashboard change.</label></li>
+    <li><input type="checkbox" id="c7"><label for="c7"><b>Acceptance = tests green</b> is the only definition of done Kimi should use; it must not mark a task done without the named test passing.</label></li>
+  </ul>
+
+  <footer>
+    paper-loop spec review · generated for human review before Kimi 2.7 delegation ·
+    structure after anthropics/html-effectiveness (16-implementation-plan, 15-research-concept-explainer, 04-code-understanding) ·
+    source of truth: openspec/changes/paper-loop/{proposal,design,tasks}.md + specs/{agent-core,risk-engine,execution}/spec.md
+  </footer>
+
+</div>
+</body>
+</html>

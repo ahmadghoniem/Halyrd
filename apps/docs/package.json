@@ -1,0 +1,6 @@
+{
+  "name": "@halyrd/docs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "docs.halyrd.xyz documentation site. Astro Starlight — build post-launch."
+}

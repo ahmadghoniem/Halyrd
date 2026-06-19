@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Keel — Project Overview</title>
+<style>
+  :root {
+    --bg: #0a0a0a; --card: #171717; --secondary: #262626; --fg: #fafafa;
+    --muted: #a3a3a3; --border: #262626; --success: #22c55e; --danger: #ef4444;
+    --warning: #eab308; --indigo: #6366f1; --teal: #14b8a6; --amber: #f59e0b; --pink: #ec4899;
+    --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-xl: 12px;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
+    --sans: "Satoshi", -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg); color: var(--fg); font-family: var(--sans);
+    font-size: 14px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--indigo); text-decoration: none; }
+  code, .mono { font-family: var(--mono); font-size: 0.85em; }
+  .layout { display: grid; grid-template-columns: 240px 1fr; max-width: 1280px; margin: 0 auto; }
+
+  /* Sidebar */
+  nav.side {
+    position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+    padding: 24px 16px; border-right: 1px solid var(--border);
+  }
+  nav.side .brand { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
+  nav.side .brand small { display:block; font-size: 0.7rem; font-weight: 500; color: var(--muted); letter-spacing: 0.04em; margin-top: 4px; }
+  nav.side ul { list-style: none; margin-top: 24px; }
+  nav.side li a {
+    display: block; color: var(--muted); padding: 6px 10px; border-radius: var(--r-md);
+    font-size: 0.82rem; font-weight: 500; transition: all .15s;
+  }
+  nav.side li a:hover { color: var(--fg); background: var(--secondary); }
+  nav.side li a.active { color: var(--fg); background: var(--secondary); }
+
+  /* Main */
+  main { padding: 40px 48px 120px; min-width: 0; }
+  section { margin-bottom: 56px; scroll-margin-top: 24px; }
+  h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; }
+  h2 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 18px; padding-bottom: 8px; border-bottom: 1px solid var(--border); display:flex; align-items:center; gap:10px; }
+  h2 .num { color: var(--muted); font-weight: 600; font-size: 0.95rem; }
+  h3 { font-size: 0.95rem; font-weight: 700; margin: 18px 0 10px; color: var(--fg); }
+  p { color: #d4d4d4; margin-bottom: 12px; }
+  .lead { color: var(--muted); font-size: 1.02rem; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 18px; }
+  .grid { display: grid; gap: 14px; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+
+  .pill { display:inline-flex; align-items:center; gap:6px; padding: 4px 10px; border-radius: 9999px; font-size: 0.72rem; font-weight: 600; background: var(--secondary); color: var(--fg); }
+  .pill.dot::before { content:""; width:7px; height:7px; border-radius:50%; background: var(--muted); }
+  .pill.green { background: #052e16; color: var(--success); } .pill.green.dot::before{background:var(--success);}
+  .pill.amber { background: rgba(234,179,8,.15); color: var(--warning); } .pill.amber.dot::before{background:var(--warning);}
+  .pill.red { background: #2d0a0a; color: var(--danger); } .pill.red.dot::before{background:var(--danger);}
+  .pill.indigo { background: rgba(99,102,241,.15); color: #a5b4fc; } .pill.indigo.dot::before{background:var(--indigo);}
+
+  .tags { display:flex; flex-wrap:wrap; gap:8px; margin: 14px 0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  tr:last-child td { border-bottom: none; }
+  td.k { color: var(--fg); font-weight: 600; white-space: nowrap; }
+
+  .kpis { display:grid; grid-template-columns: repeat(4,1fr); gap: 14px; }
+  .kpi { background: var(--card); border:1px solid var(--border); border-radius: var(--r-lg); padding: 16px; }
+  .kpi .v { font-size: 1.4rem; font-weight: 800; }
+  .kpi .l { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
+
+  .flow { display:flex; align-items:center; flex-wrap:wrap; gap: 8px; margin: 6px 0; }
+  .node { background: var(--secondary); border:1px solid var(--border); border-radius: var(--r-md); padding: 7px 12px; font-weight:600; font-size:0.8rem; }
+  .node.live { background:#052e16; color:var(--success); border-color:#14532d;}
+  .node.paper { background: rgba(99,102,241,.12); color:#a5b4fc; border-color:#3730a3;}
+  .node.demoted { background:#2d0a0a; color:var(--danger); border-color:#7f1d1d;}
+  .arr { color: var(--muted); }
+
+  .layers { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .layer { border-radius: var(--r-lg); padding:18px; border:1px solid var(--border); }
+  .layer.policy { background: linear-gradient(180deg, rgba(99,102,241,.08), transparent); border-color:#3730a3;}
+  .layer.physics { background: linear-gradient(180deg, rgba(34,197,94,.07), transparent); border-color:#14532d;}
+  .layer h3 { margin-top:0; font-size:1rem; }
+  .layer ul { margin: 10px 0 0 18px; color:#d4d4d4; }
+  .layer li { margin-bottom: 5px; }
+
+  ul.clean { list-style:none; }
+  ul.clean li { padding-left: 18px; position:relative; margin-bottom:6px; color:#d4d4d4; }
+  ul.clean li::before { content:"▸"; position:absolute; left:0; color:var(--indigo); }
+
+  .note { border-left: 3px solid var(--indigo); background: rgba(99,102,241,.06); padding: 12px 16px; border-radius: 0 var(--r-md) var(--r-md) 0; color:#d4d4d4; margin: 12px 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 0.8rem; }
+  .deferred { opacity: 0.62; }
+
+  .timeline { display:grid; gap:12px; }
+  .step { display:grid; grid-template-columns: 40px 1fr; gap: 14px; align-items:start; }
+  .step .badge { width:32px; height:32px; border-radius:50%; background:var(--secondary); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem; color:var(--fg); }
+  .step.first .badge { background: var(--indigo); color:#fff; border-color: var(--indigo); }
+
+  footer { border-top:1px solid var(--border); padding-top: 24px; color: var(--muted); font-size: 0.8rem; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; margin-top:10px; }
+  .legend span { font-size:0.75rem; color:var(--muted); }
+</style>
+</head>
+<body>
+<div style="background:#3a2a00;color:#fcd34d;border-bottom:1px solid #6b5200;padding:12px 20px;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.5;text-align:center;position:sticky;top:0;z-index:9999">
+⚠ ARCHIVED — reference only, may be out of date (predates the <code>paper-loop</code>/<code>dashboard</code> split, the <code>apps/dashboard</code> rename, and the TWAK quote decision; still uses the old "Keel" codename). <b>Do not build from this.</b> Source of truth: <code>docs/*.md</code> design docs + <code>openspec/</code> specs.
+</div>
+<div class="layout">
+  <nav class="side">
+    <div class="brand">Keel <small>placeholder name · project overview</small></div>
+    <ul>
+      <li><a href="#top" class="active">Overview</a></li>
+      <li><a href="#concept">1 · Concept &amp; lifecycle</a></li>
+      <li><a href="#risk">2 · Two-layer risk</a></li>
+      <li><a href="#components">3 · Components</a></li>
+      <li><a href="#eval">4 · Evaluation config</a></li>
+      <li><a href="#strategy">5 · Strategy &amp; DSL</a></li>
+      <li><a href="#frontend">6 · Frontend / IA</a></li>
+      <li><a href="#api">7 · API surface</a></li>
+      <li><a href="#build">8 · Build order</a></li>
+      <li><a href="#prizes">9 · Prize coverage</a></li>
+      <li><a href="#decisions">10 · Key decisions</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <section id="top">
+      <div class="tags">
+        <span class="pill indigo dot">Self-custodial AI trading agent</span>
+        <span class="pill dot">BNB Hack · CMC × Trust Wallet × BNB Chain</span>
+        <span class="pill green dot">Two tracks · one stack</span>
+      </div>
+      <h1>Keel</h1>
+      <p class="lead" style="margin-top:10px">An autonomous trading agent that paper-trades live markets and only graduates to real capital after it proves risk discipline — with hard limits enforced at the wallet signing layer, not the prompt.</p>
+      <p class="small muted">Keel is a placeholder name (final name deferred to a dedicated naming session). This page is a read-once overview of the four canonical docs before OpenSpec — not a replacement for them.</p>
+
+      <div class="kpis" style="margin-top:22px">
+        <div class="kpi"><div class="v">$36k</div><div class="l">Total prize pool</div></div>
+        <div class="kpi"><div class="v">Jun 21</div><div class="l">Build / submission deadline</div></div>
+        <div class="kpi"><div class="v">Jun 22–28</div><div class="l">Live trading window</div></div>
+        <div class="kpi"><div class="v">Python + TanStack</div><div class="l">Backend + Frontend</div></div>
+      </div>
+
+      <div class="grid g2" style="margin-top:18px">
+        <div class="card">
+          <span class="pill green">Track 1 · $24k</span>
+          <h3>Autonomous Trading Agent</h3>
+          <p class="small">A live spot agent trading real (small) capital on BSC via the Trust Wallet Agent Kit (TWAK). Scored on live PnL Jun 22–28; a max-drawdown cap is a hard DQ gate. Registered on-chain before Jun 22.</p>
+        </div>
+        <div class="card">
+          <span class="pill indigo">Track 2 · $6k</span>
+          <h3>CMC Strategy Skill</h3>
+          <p class="small">A portable CMC Skill that turns plain English + CMC data into a backtestable <code>StrategySpec</code>. The <em>same</em> skill drives the in-app builder. Submitted to DoraHacks by Jun 21. Spec-only — no execution.</p>
+        </div>
+      </div>
+
+      <h3 style="margin-top:22px">Locked stack (D17)</h3>
+      <div class="grid g2">
+        <div class="card small"><strong>Backend</strong> — Python · FastAPI · asyncio · SQLite. The <code>bnbagent</code> SDK (ERC-8004 identity + x402) is Python-only.</div>
+        <div class="card small"><strong>Frontend</strong> — TanStack Start · React · Zustand · Recharts · Tailwind · tabler icons. Talks to the API over HTTP/WS; TS types generated from OpenAPI (no runtime type-sharing).</div>
+      </div>
+      <p class="small muted" style="margin-top:10px">Monorepo: <code>/backend</code> · <code>/frontend</code> · <code>/skill</code> · <code>/openspec</code> at root — one reproducible clone. Fresh repo, no code seed (D18).</p>
+    </section>
+
+    <section id="concept">
+      <h2><span class="num">1</span> Concept &amp; lifecycle</h2>
+      <p>Two modes run the <strong>same code</strong> — the brain, signal engine, and Risk Engine literally cannot tell which mode they're in. Switching to live changes one wiring line, which is what makes the evaluation honest.</p>
+      <div class="grid g2">
+        <div class="card">
+          <h3>Phase 1 — Forward testing (paper), the default</h3>
+          <p class="small">Trades a simulated account against <strong>live</strong> CMC data with mocked execution. Accumulates an evaluation track record. <strong>Not a gate</strong> — the user can flip to live anytime (D14); the evaluation just produces evidence + an "eligible" signal.</p>
+        </div>
+        <div class="card">
+          <h3>Phase 2 — Live</h3>
+          <p class="small">User manually promotes (D3). TWAK guardrails turn on and it trades real (small) capital on BSC mainnet. A soft-limit breach demotes it back to paper; hard limits can never be breached because TWAK refuses to sign.</p>
+        </div>
+      </div>
+      <h3>Status machine (drives the UX)</h3>
+      <div class="flow">
+        <span class="node paper">PAPER</span><span class="arr">→</span>
+        <span class="node">ELIGIBLE</span><span class="arr">→</span>
+        <span class="node live">LIVE</span><span class="arr">→</span>
+        <span class="node demoted">DEMOTED</span><span class="arr">→</span>
+        <span class="node paper">PAPER</span>
+      </div>
+      <ul class="clean small" style="margin-top:10px">
+        <li><strong>ELIGIBLE</strong> = positive expectancy after fees + trade floor met + no max-DD breach, over the evaluation window (D4). A signal only — nothing happens automatically.</li>
+        <li><strong>Daily-DD breach (live)</strong> → lock live until next UTC day; keep paper-trading during lockout (D1).</li>
+        <li><strong>Max-DD breach (live)</strong> → flatten + demote to paper until the user reviews and re-approves (D2).</li>
+      </ul>
+    </section>
+
+    <section id="risk">
+      <h2><span class="num">2</span> Two-layer risk — the headline IP</h2>
+      <p>Two independent layers that answer two different questions and fail in two different ways. A logic error in the policy layer can't translate into a transaction the physics layer would allow.</p>
+      <div class="layers">
+        <div class="layer policy">
+          <h3>Policy — “<em>should</em> we?”</h3>
+          <span class="pill indigo">Risk Engine · our code · smart but fallible</span>
+          <ul>
+            <li>Knows strategy intent, equity history, drawdown, eligibility.</li>
+            <li>Max drawdown · daily drawdown · max consecutive losses (stand-aside).</li>
+            <li>Profitability / eligibility criterion (gates ELIGIBLE).</li>
+            <li>Emits a journal event naming the rule on every block.</li>
+          </ul>
+        </div>
+        <div class="layer physics">
+          <h3>Physics — “<em>can</em> we?”</h3>
+          <span class="pill green">TWAK guardrails · signing layer · dumb but unfallible</span>
+          <ul>
+            <li>Token allowlist = watchlist only.</li>
+            <li>Per-trade cap + daily volume cap.</li>
+            <li>Slippage protection on every swap.</li>
+            <li>Kill switch: revoke the session → it cannot sign anything.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note"><strong>The Breach Block (killer demo):</strong> feed a deliberately bad signal in a sandbox → the order is rejected at <em>both</em> layers (Risk Engine veto, then TWAK refusing to sign). The dashboard flashes the rule that fired; the journal logs it in plain English. The slice keeps a path to this from day one.</div>
+    </section>
+
+    <section id="components">
+      <h2><span class="num">3</span> Components</h2>
+      <div class="grid g3">
+        <div class="card small"><h3>Market Data — CMC Agent Hub</h3>Spot + OHLCV, Fear &amp; Greed, funding rates, optional social. One call/cycle is the x402-gated call (D7). Local indicators: SMA, deviation bands, RSI(14).</div>
+        <div class="card small deferred"><h3>Signal Engine <span class="pill amber">stub now</span></h3>Pluggable interface (D19). Stubs: <code>RandomSignalEngine</code>, <code>HeuristicSignalEngine</code> (RSI + momentum + F&amp;G). Real strategy is deferred post-MVP.</div>
+        <div class="card small"><h3>Fee Filter</h3><code>expected_gain &gt; 2–3 × (swap fee + gas + slippage)</code>. On a small account this naturally throttles to ~1 trade/day. Skips are journaled.</div>
+        <div class="card small"><h3>Risk Engine</h3>Always-on policy layer (see §2). Pre-trade check + post-snapshot check. Stand-aside (not size-down) on losing streaks.</div>
+        <div class="card small"><h3>Execution — Paper / Live</h3>Same <code>Executor</code> interface. <code>PaperExecutor</code> fills on verified quotes minus pessimistic slippage + fees. <code>LiveExecutor</code> = TWAK local signing.</div>
+        <div class="card small"><h3>PancakeQuoteVerifier</h3>Verifies executable BSC price via PancakeSwap QuoterV2 (<code>eth_call</code>, off-chain). On divergence/stale → skip &amp; journal, never fall back to CMC mid.</div>
+        <div class="card small"><h3>Promotion Controller</h3>Marks ELIGIBLE; manual promote only (D3). Auto-promotion is a stubbed flag (off). Handles automatic live demotion.</div>
+        <div class="card small"><h3>Brain &amp; Scheduler</h3>Cron loop (15–30 min): data → signals → risk → execute/skip → snapshot → journal. LLM advises; deterministic code decides.</div>
+        <div class="card small"><h3>Persistence — SQLite</h3>Trades, hourly equity snapshots, state machine, journal entries, versioned config genealogy.</div>
+        <div class="card small"><h3>Identity — ERC-8004</h3>On-chain agent identity on BSC testnet (gas-free) via <code>bnbagent</code>. Profile URI links to the track record.</div>
+        <div class="card small"><h3>Config Genealogy (minimal)</h3>Each parameter set is a versioned candidate with its own track record. Sequential only — no parallel comparison (D16).</div>
+        <div class="card small"><h3>Backtest sessions &amp; metrics</h3>Two session types (<code>BacktestSession</code>, <code>EvaluationRun</code>). One <code>Metrics</code> shape drives both the report card and the live KPI strip.</div>
+      </div>
+      <div class="note small"><strong>LLM role is narrow:</strong> interpret market conditions, write the human-readable reasoning, propose (never enforce) parameter nudges. All money-touching decisions are deterministic code. Journal LLM = Featherless (D6).</div>
+    </section>
+
+    <section id="eval">
+      <h2><span class="num">4</span> Evaluation config</h2>
+      <p>Each agent carries a versioned <code>EvaluationConfig</code>. The user picks a preset (or Custom). <strong>Balanced is the default.</strong> The profitability <em>definition</em> never changes — presets only move the thresholds.</p>
+      <h3>Spot presets <span class="pill green">live</span> <span class="muted small">(the only ones for the hackathon — D20)</span></h3>
+      <div class="card" style="padding:4px 0">
+        <table>
+          <thead><tr><th>Field</th><th>Conservative</th><th>Balanced (default)</th><th>Aggressive</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td class="k">Max drawdown</td><td>15%</td><td>20%</td><td>25%</td><td class="muted">Hard ceiling; breach demotes to paper</td></tr>
+            <tr><td class="k">Daily drawdown</td><td>5%</td><td>8%</td><td>12%</td><td class="muted">Per-UTC-day leash</td></tr>
+            <tr><td class="k">Evaluation window</td><td>14 days</td><td>7 days</td><td>5 days</td><td class="muted">Min proving period; extends if floor unmet</td></tr>
+            <tr><td class="k">Trade floor</td><td>15</td><td>10</td><td>8</td><td class="muted">Min closed trades for trustworthy expectancy</td></tr>
+            <tr><td class="k">Max consecutive losses</td><td>3</td><td>4</td><td>5</td><td class="muted">Stand-aside trigger</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card small"><h3>Eligibility (D4)</h3><strong>ELIGIBLE</strong> = positive expectancy after fees <em>and</em> trade floor met <em>and</em> no max-DD breach. Below the floor: "Evaluating — not enough trades yet." A stalling small account is the honest signal capital is too low.</div>
+        <div class="card small"><h3>Capital warning · market mode</h3>Capital-agnostic — the app accepts any capital. Soft warning below ~$50 (fees block trades); ~$100 recommended. <code>market_mode: spot | futures</code> is a first-class field + a <code>MARKET_MODE_MISMATCH</code> guard — <strong>spot only is built; futures-ready, not built.</strong></div>
+      </div>
+    </section>
+
+    <section id="strategy">
+      <h2><span class="num">5</span> Strategy &amp; the DSL pipeline</h2>
+      <p><strong>Strategy is deferred</strong> behind the pluggable <code>SignalEngine</code> stub (D19) — no strategy assumptions baked into the build. Leading hypothesis (to validate post-MVP): spot mean-reversion with a market-conditions filter that stands aside in strong trends.</p>
+      <div class="grid g2">
+        <div class="card small">
+          <h3>StrategySpec — a constrained YAML DSL</h3>
+          The LLM emits DSL; a validator + compiler turns it into a <code>SignalEngine</code> from a fixed library of indicators, operators, and regime filters. Arbitrary Python is rejected (unsafe, unverifiable). Guards: schema-valid · market-mode/signal consistency · no look-ahead · overfit cap · <strong>fee-blind reject</strong>.
+        </div>
+        <div class="card small">
+          <h3>The OOS seal (anti-overfit)</h3>
+          The LLM only ever sees <strong>in-sample</strong>; out-of-sample runs <strong>once</strong>, LLM-blind, at the user's "prove it" gate. The authoring loop is LLM-suggestion-driven (1–3 bounded suggestions per round) — no mid-loop free-typing. Residual risk handled by transparency: the genealogy surfaces the attempt count.
+        </div>
+      </div>
+      <h3>The compile target</h3>
+      <pre class="card mono small" style="overflow-x:auto; line-height:1.5"><code>class SignalEngine(Protocol):
+    def generate(self, market) -> Signal: ...                 # BUY | SELL | HOLD | STAND_ASIDE (spot)
+    def should_exit(self, position, market) -> tuple[bool, str]: ...
+
+# Hackathon stubs: RandomSignalEngine · HeuristicSignalEngine (RSI + momentum + F&G)
+# The compiled DSL strategy and the chosen winner are just further implementations.</code></pre>
+    </section>
+
+    <section id="frontend">
+      <h2><span class="num">6</span> Frontend &amp; information architecture</h2>
+      <div class="tags">
+        <span class="pill dot">Dark default</span>
+        <span class="pill dot">Desktop-first</span>
+        <span class="pill dot">Recharts equity curve</span>
+        <span class="pill dot">Zustand stores</span>
+      </div>
+      <p>Three zones the nav keeps visually separate. <strong>Hard rule:</strong> a research backtest result and live agent data never share a screen or colour language — the honesty pitch collapses the moment a hypothetical curve sits next to a real one.</p>
+      <div class="grid g3">
+        <div class="card small">
+          <h3>Agent zone <span class="pill green">real</span></h3>
+          <ul class="clean"><li><code>/</code> Dashboard — equity curve, status, objective bars</li><li><code>/trades</code> · <code>/journal</code></li><li><code>/risk</code> two-layer risk desk</li><li><code>/config</code> genealogy · <code>/identity</code> · <code>/settings</code></li></ul>
+        </div>
+        <div class="card small">
+          <h3>Research zone <span class="pill indigo">hypothetical</span></h3>
+          <ul class="clean"><li><code>/research</code> — the conversational strategy builder (UC-F2, the headline)</li></ul>
+        </div>
+        <div class="card small">
+          <h3>Fleet zone</h3>
+          <ul class="clean"><li><code>/agents</code> — list + equity compare (read-only). Schema is fleet-shaped from day one; one live agent for the hackathon.</li></ul>
+        </div>
+      </div>
+      <h3>Strategy builder flow (UC-F2)</h3>
+      <div class="flow small">
+        <span class="node">market_mode</span><span class="arr">→</span>
+        <span class="node">author spec</span><span class="arr">→</span>
+        <span class="node">import candles</span><span class="arr">→</span>
+        <span class="node">backtest (in-sample)</span><span class="arr">→</span>
+        <span class="node">report + suggestions</span><span class="arr">→</span>
+        <span class="node">“prove it” (OOS, once)</span><span class="arr">→</span>
+        <span class="node live">create agent → PAPER</span>
+      </div>
+      <p class="small muted" style="margin-top:8px">Settled: name = Keel (placeholder) · label = “Evaluation” (status “Evaluating”) · profitability bar = “Profitability” · dark default · desktop-first. The Frontend doc stays the UX-rich source for a throwaway-HTML prototype.</p>
+    </section>
+
+    <section id="api">
+      <h2><span class="num">7</span> API surface</h2>
+      <p class="small muted">Canonical path <code>/agents/{id}/…</code> (single agent aliased <code>/agents/current</code>). Push (WS) for live data; REST for load/history/actions. Full shapes live in the API &amp; DSL Reference §4 — this is the index.</p>
+      <div class="grid g2">
+        <div class="card small">
+          <h3>REST</h3>
+          <ul class="clean">
+            <li><span class="mono">POST /agents</span> · <span class="mono">GET /agents</span> · <span class="mono">GET /agents/{id}</span></li>
+            <li><span class="mono">PATCH …/config</span> · <span class="mono">GET …/evaluation</span></li>
+            <li><span class="mono">…/equity</span> · <span class="mono">…/trades</span> · <span class="mono">…/journal</span></li>
+            <li><span class="mono">…/risk/objectives</span> · <span class="mono">…/risk/blocks</span></li>
+            <li><span class="mono">…/config/versions</span> · <span class="mono">…/identity</span></li>
+            <li><span class="mono">POST …/promote · …/demote · …/kill-switch</span></li>
+            <li><span class="mono">GET /indicators</span> · <span class="mono">POST /backtests</span> · <span class="mono">GET /backtests/{id}</span></li>
+          </ul>
+        </div>
+        <div class="card small">
+          <h3>WebSocket <span class="mono">/ws/agents/{id}</span></h3>
+          <div class="tags">
+            <span class="pill">snapshot</span><span class="pill">trade</span><span class="pill">journal_entry</span>
+            <span class="pill indigo">risk_veto</span><span class="pill green">twak_block</span>
+            <span class="pill">promotion</span><span class="pill amber">demotion</span><span class="pill">status_change</span><span class="pill red">quote_rejected</span>
+          </div>
+          <h3 style="margin-top:14px">Error codes</h3>
+          <p class="mono small muted">RISK_VETO · TWAK_BLOCK · QUOTE_DIVERGENCE · QUOTE_STALE · INSUFFICIENT_LIQUIDITY · NOT_ELIGIBLE · MARKET_MODE_MISMATCH · DEMOTED</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="build">
+      <h2><span class="num">8</span> Build order</h2>
+      <p class="small muted">Vertical-slice-first — don't serialize backend-then-frontend. One change proposal per slice via OpenSpec (D22). Dependency order, not a calendar.</p>
+      <div class="timeline">
+        <div class="step first">
+          <div class="badge">1</div>
+          <div class="card small" style="flex:1">
+            <strong>Spine (Change #1)</strong> — <code>store</code> + price-aware <code>portfolio</code> → <code>risk_engine</code> + <code>fee_filter</code> → stub <code>SignalEngine</code> → paper loop → minimal FastAPI/WS → dashboard equity curve + journal + KPI strip.
+            <div class="note small" style="margin:10px 0 0"><strong>Acceptance:</strong> agent paper-trades headless; API serves equity/trades/journal; dashboard renders the curve; a sandbox bad-signal shows a <code>risk_veto</code> — the <strong>policy half of the Breach Block</strong>.</div>
+          </div>
+        </div>
+        <div class="step"><div class="badge">2a</div><div class="card small" style="flex:1"><strong>Identity (Change #2a)</strong> — ERC-8004 testnet registration (one-shot script). Gates competition entry; independent of everything else.</div></div>
+        <div class="step"><div class="badge">2b</div><div class="card small" style="flex:1"><strong>Live execution (Change #2b)</strong> — LiveExecutor via TWAK + independent guardrail layer + kill switch (<strong>completes the two-layer Breach Block</strong>) + one x402 call + journal.</div></div>
+        <div class="step"><div class="badge">3</div><div class="card small" style="flex:1"><strong>Dashboard build-out (Change #3)</strong> &amp; <strong>Track 2 CMC skill (Change #4)</strong> — parallel lanes.</div></div>
+      </div>
+      <p class="small muted deferred" style="margin-top:12px"><strong>Deprioritized until the core ships:</strong> futures executor/presets · auto-promotion · in-app backtest builder + wizard · config-genealogy UI beyond a static list · multi-config comparison · public landing/docs/roadmap pages.</p>
+    </section>
+
+    <section id="prizes">
+      <h2><span class="num">9</span> Prize coverage</h2>
+      <div class="card" style="padding:4px 0">
+        <table>
+          <thead><tr><th>Prize</th><th>How this build claims it</th></tr></thead>
+          <tbody>
+            <tr><td class="k">Track 1 placement <span class="muted">$24k</span></td><td>Survives the trading week by design; % return scoring; drawdown rules guarantee no DQ. Capital-agnostic.</td></tr>
+            <tr><td class="k">Track 2 — Strategy Skill <span class="muted">$6k</span></td><td>The portable CMC Skill that authors backtestable specs — the same skill that drives the in-app builder. One skill, two surfaces.</td></tr>
+            <tr><td class="k">Best Use of TWAK <span class="muted">$2k</span></td><td>TWAK as sole execution layer · clean local signing end-to-end · autonomous mode inside guardrails · demo shows full loop + tx hashes.</td></tr>
+            <tr><td class="k">Best Use of Agent Hub <span class="muted">$2k</span></td><td>CMC data drives market conditions, signals, and sentiment — the entire "analyst" side.</td></tr>
+            <tr><td class="k">Best Use of BNB AI Agent SDK <span class="muted">$2k</span></td><td>ERC-8004 on-chain agent identity (gas-free, testnet) linked to a verifiable track record.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="decisions">
+      <h2><span class="num">10</span> Key decisions</h2>
+      <div class="card" style="padding:4px 0">
+        <table>
+          <thead><tr><th>#</th><th>Decision</th></tr></thead>
+          <tbody>
+            <tr><td class="k">D4</td><td>Profitability criterion resolved — expectancy after fees + trade floor + no max-DD breach.</td></tr>
+            <tr><td class="k">D5</td><td>Capital-agnostic; the app accepts any capital. (Old ~$10 floor removed.)</td></tr>
+            <tr><td class="k">D13</td><td>Strategy deferred, not pre-picked — selected post-MVP, no assumptions baked in.</td></tr>
+            <tr><td class="k">D14</td><td>Phase 1 = forward testing, the default safe mode — not a hard gate.</td></tr>
+            <tr><td class="k">D16</td><td>Config genealogy minimal — sequential only, no parallel comparison.</td></tr>
+            <tr><td class="k">D17</td><td>Backend = Python (bnbagent SDK is Python-only).</td></tr>
+            <tr><td class="k">D18</td><td>Fresh repo, no code seed.</td></tr>
+            <tr><td class="k">D19</td><td>Defer the trading engine behind a pluggable SignalEngine stub.</td></tr>
+            <tr><td class="k">D20</td><td>Evaluation presets: spot only for now; futures deferred.</td></tr>
+            <tr><td class="k">D21</td><td>Slice-first — ship the core app before complimentary surfaces.</td></tr>
+            <tr><td class="k">D22</td><td>OpenSpec: one change proposal per slice; Opus plans, executor implements.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <p>Canonical docs: <strong>Keel — Architecture</strong> (entry point) · <strong>Keel — Frontend</strong> · <strong>API &amp; DSL Reference</strong> · <strong>Track 2 — CMC Strategy Skill</strong>. <code>references/</code> = implementation-time shelf.</p>
+      <p style="margin-top:6px">This overview is a convenience snapshot for the OpenSpec kickoff; the docs remain the source of truth.</p>
+      <div class="legend">
+        <span><span class="pill green" style="padding:2px 8px">live / built</span></span>
+        <span><span class="pill amber" style="padding:2px 8px">stub / deferred</span></span>
+        <span><span class="pill indigo" style="padding:2px 8px">policy layer</span></span>
+        <span><span class="pill red" style="padding:2px 8px">block / reject</span></span>
+      </div>
+    </footer>
+  </main>
+</div>
+
+<script>
+  // Scrollspy: highlight the active section in the sidebar.
+  const links = [...document.querySelectorAll('nav.side a')];
+  const map = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        map.get(e.target.id)?.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-10% 0px -80% 0px', threshold: 0 });
+  document.querySelectorAll('main section').forEach(s => obs.observe(s));
+</script>
+</body>
+</html>

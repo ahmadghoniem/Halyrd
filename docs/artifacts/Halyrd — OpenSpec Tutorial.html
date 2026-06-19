@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Halyrd — OpenSpec Build Tutorial</title>
+<style>
+  :root {
+    --bg: #0a0a0a; --card: #171717; --secondary: #262626; --fg: #fafafa;
+    --muted: #a3a3a3; --border: #262626; --success: #22c55e; --danger: #ef4444;
+    --warning: #eab308; --indigo: #6366f1; --teal: #14b8a6; --amber: #f59e0b;
+    --r-sm: 4px; --r-md: 6px; --r-lg: 8px; --r-xl: 12px;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg); color: var(--fg); font-family: var(--sans);
+    font-size: 14px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--indigo); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, .mono { font-family: var(--mono); font-size: 0.85em; background: var(--secondary); padding: 1px 6px; border-radius: var(--r-sm); }
+  pre { background: #111; border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; overflow-x: auto; margin: 12px 0; font-family: var(--mono); font-size: 0.78rem; line-height: 1.5; color: #e5e5e5; }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  .layout { display: grid; grid-template-columns: 260px 1fr; max-width: 1320px; margin: 0 auto; }
+
+  nav.side {
+    position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+    padding: 24px 16px; border-right: 1px solid var(--border);
+  }
+  nav.side .brand { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; }
+  nav.side .brand small { display: block; font-size: 0.68rem; font-weight: 500; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  nav.side .section-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 20px 0 6px 10px; }
+  nav.side ul { list-style: none; }
+  nav.side li a {
+    display: block; color: var(--muted); padding: 6px 10px; border-radius: var(--r-md);
+    font-size: 0.8rem; font-weight: 500; transition: all .15s;
+  }
+  nav.side li a:hover { color: var(--fg); background: var(--secondary); }
+  nav.side li a.active { color: var(--fg); background: var(--secondary); }
+
+  main { padding: 36px 44px 100px; min-width: 0; }
+  section { margin-bottom: 52px; scroll-margin-top: 20px; }
+  h1 { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; }
+  h2 { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 0.92rem; font-weight: 700; margin: 16px 0 8px; }
+  p { color: #d4d4d4; margin-bottom: 10px; }
+  .lead { color: var(--muted); font-size: 1rem; margin-bottom: 20px; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 18px; }
+  .grid { display: grid; gap: 14px; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 9999px; font-size: 0.72rem; font-weight: 600; background: var(--secondary); }
+  .pill.green { background: #052e16; color: var(--success); }
+  .pill.amber { background: rgba(234,179,8,.15); color: var(--warning); }
+  .pill.red { background: #2d0a0a; color: var(--danger); }
+  .pill.indigo { background: rgba(99,102,241,.15); color: #a5b4fc; }
+  .pill.teal { background: rgba(20,184,166,.12); color: var(--teal); }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; }
+  .kpi .v { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; }
+  .kpi .l { color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
+  .kpi.warn .v { color: var(--warning); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  tr:last-child td { border-bottom: none; }
+  td.k { font-weight: 600; white-space: nowrap; }
+  tr.p0 td:first-child { color: var(--danger); font-weight: 700; }
+  tr.p1 td:first-child { color: var(--warning); font-weight: 700; }
+
+  .note { border-left: 3px solid var(--indigo); background: rgba(99,102,241,.06); padding: 12px 16px; border-radius: 0 var(--r-md) var(--r-md) 0; color: #d4d4d4; margin: 14px 0; }
+  .note.warn { border-color: var(--warning); background: rgba(234,179,8,.06); }
+  .muted { color: var(--muted); }
+  .small { font-size: 0.8rem; }
+
+  /* Workflow pipeline */
+  .pipeline { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 16px 0; }
+  .pipe-node {
+    background: var(--secondary); border: 1px solid var(--border); border-radius: var(--r-md);
+    padding: 8px 14px; font-weight: 600; font-size: 0.78rem; white-space: nowrap;
+  }
+  .pipe-node.cmd { background: rgba(99,102,241,.12); border-color: #3730a3; color: #a5b4fc; font-family: var(--mono); }
+  .pipe-node.action { background: rgba(20,184,166,.1); border-color: #0f766e; color: var(--teal); }
+  .pipe-arr { color: var(--muted); font-size: 1.1rem; }
+
+  /* Phase timeline */
+  .phases { display: grid; gap: 12px; }
+  .phase {
+    display: grid; grid-template-columns: 52px 1fr; gap: 16px; align-items: start;
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 18px;
+  }
+  .phase-num {
+    width: 40px; height: 40px; border-radius: 50%; background: var(--indigo); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem;
+  }
+  .phase h3 { margin-top: 0; }
+  .phase .meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .phase ul { margin: 8px 0 0 18px; color: #d4d4d4; }
+  .phase li { margin-bottom: 4px; }
+
+  /* OpenSpec tree */
+  .tree { font-family: var(--mono); font-size: 0.78rem; line-height: 1.7; color: #d4d4d4; background: #111; border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; }
+  .tree .dir { color: var(--teal); }
+  .tree .file { color: #a5b4fc; }
+  .tree .comment { color: var(--muted); }
+
+  /* Role diagram */
+  .roles { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 10px; align-items: center; margin: 16px 0; }
+  .role-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px; text-align: center; }
+  .role-card .who { font-weight: 700; font-size: 0.9rem; margin-bottom: 4px; }
+  .role-card .does { font-size: 0.75rem; color: var(--muted); }
+  .role-card.planner { border-color: #3730a3; background: rgba(99,102,241,.06); }
+  .role-card.human { border-color: var(--amber); background: rgba(245,158,11,.06); }
+  .role-card.executor { border-color: #0f766e; background: rgba(20,184,166,.06); }
+  .role-arrow { color: var(--muted); font-size: 1.2rem; text-align: center; }
+
+  /* Doc inventory cards */
+  .doc-card { border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px; background: var(--card); }
+  .doc-card .title { font-weight: 700; font-size: 0.88rem; margin-bottom: 4px; }
+  .doc-card .desc { font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
+  .doc-card.ready { border-color: #14532d; }
+  .doc-card.ref { opacity: 0.75; }
+
+  /* Handoff block */
+  .handoff-wrap { position: relative; }
+  .copy-btn {
+    position: absolute; top: 12px; right: 12px; z-index: 2;
+    background: var(--indigo); color: #fff; border: none; border-radius: var(--r-md);
+    padding: 6px 14px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    font-family: var(--sans); transition: opacity .15s;
+  }
+  .copy-btn:hover { opacity: 0.85; }
+  .copy-btn.copied { background: var(--success); }
+  #handoff-prompt { max-height: 480px; overflow-y: auto; }
+
+  /* Checklist */
+  .checklist { list-style: none; }
+  .checklist li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); color: #d4d4d4; }
+  .checklist li:last-child { border-bottom: none; }
+  .checklist input[type=checkbox] { margin-top: 3px; accent-color: var(--indigo); width: 16px; height: 16px; flex-shrink: 0; }
+
+  /* Repo split visual */
+  .split { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 8px; align-items: stretch; margin: 16px 0; }
+  .split-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; }
+  .split-box h4 { font-size: 0.85rem; margin-bottom: 8px; }
+  .split-box.vault { border-color: #3730a3; }
+  .split-box.code { border-color: #14532d; }
+  .split-mid { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 1.4rem; }
+
+  footer { border-top: 1px solid var(--border); padding-top: 20px; color: var(--muted); font-size: 0.78rem; margin-top: 40px; }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.side { position: relative; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    .kpis, .g2, .g3, .g4, .roles, .split { grid-template-columns: 1fr; }
+    .role-arrow, .split-mid { display: none; }
+    main { padding: 24px 20px 60px; }
+  }
+</style>
+</head>
+<body>
+<div style="background:#3a2a00;color:#fcd34d;border-bottom:1px solid #6b5200;padding:12px 20px;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.5;text-align:center;position:sticky;top:0;z-index:9999">
+⚠ ARCHIVED — reference only, may be out of date (predates the <code>paper-loop</code>/<code>dashboard</code> split, the <code>apps/dashboard</code> rename, and the TWAK quote decision). <b>Do not build from this.</b> Source of truth: <code>docs/*.md</code> design docs + <code>openspec/</code> specs.
+</div>
+<div class="layout">
+
+<nav class="side">
+  <div class="brand">Halyrd<small>OpenSpec build tutorial<br/>vault → real project</small></div>
+
+  <div class="section-label">Overview</div>
+  <ul>
+    <li><a href="#top" class="active">Start here</a></li>
+    <li><a href="#inventory">Doc inventory</a></li>
+    <li><a href="#openspec">What is OpenSpec</a></li>
+    <li><a href="#split">Two-repo split</a></li>
+  </ul>
+
+  <div class="section-label">Build path</div>
+  <ul>
+    <li><a href="#phases">8 phases</a></li>
+    <li><a href="#changes">Change proposals</a></li>
+    <li><a href="#workflow">Daily rhythm</a></li>
+    <li><a href="#priority">Deadline priority</a></li>
+  </ul>
+
+  <div class="section-label">Reference</div>
+  <ul>
+    <li><a href="#pitfalls">Pitfalls</a></li>
+    <li><a href="#handoff">Opus handoff prompt</a></li>
+    <li><a href="#next">Do this now</a></li>
+  </ul>
+</nav>
+
+<main>
+
+<!-- HERO -->
+<section id="top">
+  <div class="tags">
+    <span class="pill indigo">OpenSpec SDD</span>
+    <span class="pill amber">DoraHacks Jun 21</span>
+    <span class="pill red">Live week Jun 22–28</span>
+    <span class="pill teal">Design complete · 0 code</span>
+  </div>
+  <h1>Vault → Real Project</h1>
+  <p class="lead">Turn the settled Halyrd design docs into a running polyglot monorepo using <a href="https://github.com/Fission-AI/OpenSpec" target="_blank">OpenSpec</a> — one change proposal per vertical slice, Opus plans, executor implements.</p>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="v">14</div>
+      <div class="l">Vault files</div>
+    </div>
+    <div class="kpi warn">
+      <div class="v">0</div>
+      <div class="l">Lines of app code</div>
+    </div>
+    <div class="kpi">
+      <div class="v">4</div>
+      <div class="l">OpenSpec changes</div>
+    </div>
+    <div class="kpi warn">
+      <div class="v">~2d</div>
+      <div class="l">To DoraHacks deadline</div>
+    </div>
+  </div>
+
+  <div class="note warn">
+    <strong>Today:</strong> design vault only. The code repo does not exist yet. Track 2 (<code>skill/</code> bundle) can ship independently by Jun 21 — do not block it on the full app.
+  </div>
+</section>
+
+<!-- INVENTORY -->
+<section id="inventory">
+  <h2>Doc inventory — what you already have</h2>
+  <div class="grid g2" style="margin-bottom:16px">
+    <div class="doc-card ready">
+      <div class="title">Halyrd — Architecture.md</div>
+      <div class="desc">Canonical: components, D1–D22 decisions, build order §7, evaluation config, API index. <strong>OpenSpec kickoff entry point.</strong></div>
+    </div>
+    <div class="doc-card ready">
+      <div class="title">Halyrd — Frontend.md</div>
+      <div class="desc">3-zone IA, screen specs, builder flow §4.8, Zustand stores, settled product decisions.</div>
+    </div>
+    <div class="doc-card ready">
+      <div class="title">API &amp; DSL Reference.md</div>
+      <div class="desc">QuoterV2 pipeline, fleet model, StrategySpec DSL, REST/WS shapes, error codes. Seeds <code>openspec/specs/api/</code>.</div>
+    </div>
+    <div class="doc-card ready">
+      <div class="title">Track 2 — CMC Strategy Skill.md</div>
+      <div class="desc">Skill bundle spec: SKILL.md + validator + examples. Due Jun 21.</div>
+    </div>
+    <div class="doc-card ready">
+      <div class="title">skills/halyrd-monorepo/SKILL.md</div>
+      <div class="desc">Monorepo scaffolding rules — Turborepo + pnpm + uv. Use in Phase 1.</div>
+    </div>
+    <div class="doc-card ref">
+      <div class="title">references/</div>
+      <div class="desc">External shelf: BNBAgent SDK, PancakeSwap, hackathon brief, design tokens. Reference only — not design.</div>
+    </div>
+  </div>
+
+  <table>
+    <thead><tr><th>Locked decision</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Product</td><td>Self-custodial agent · paper → live graduation · TWAK signing layer</td></tr>
+      <tr><td class="k">Stack</td><td>Python FastAPI + TanStack Start + SQLite + polyglot monorepo</td></tr>
+      <tr><td class="k">Build</td><td>Vertical-slice-first · SignalEngine stub (D19) · 1 OpenSpec change per slice (D22)</td></tr>
+      <tr><td class="k">API paths</td><td><code>/agents/{id}/…</code> with <code>/agents/current</code> alias</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- OPENSPEC -->
+<section id="openspec">
+  <h2>What is OpenSpec</h2>
+  <p>Spec-driven development for AI coding assistants. Agree on <em>what</em> before writing code. Artifacts live in git, not chat history.</p>
+
+  <div class="tree">
+<span class="dir">openspec/</span>
+├── <span class="dir">specs/</span>              <span class="comment"># Source of truth — how the system behaves</span>
+│   └── <span class="dir">&lt;domain&gt;/</span>
+│       └── <span class="file">spec.md</span>
+├── <span class="dir">changes/</span>            <span class="comment"># One folder per feature slice</span>
+│   └── <span class="dir">&lt;change-name&gt;/</span>
+│       ├── <span class="file">proposal.md</span>   <span class="comment"># Why + scope</span>
+│       ├── <span class="file">design.md</span>     <span class="comment"># How (technical)</span>
+│       ├── <span class="file">tasks.md</span>      <span class="comment"># Implementation checklist</span>
+│       └── <span class="dir">specs/</span>        <span class="comment"># Delta: ADDED / MODIFIED / REMOVED</span>
+└── <span class="file">config.yaml</span>           <span class="comment"># Project context injected into every artifact</span>
+  </div>
+
+  <h3>Default workflow</h3>
+  <div class="pipeline">
+    <span class="pipe-node cmd">/opsx:propose</span>
+    <span class="pipe-arr">→</span>
+    <span class="pipe-node cmd">/opsx:apply</span>
+    <span class="pipe-arr">→</span>
+    <span class="pipe-node cmd">/opsx:sync</span>
+    <span class="pipe-arr">→</span>
+    <span class="pipe-node cmd">/opsx:archive</span>
+  </div>
+
+  <div class="grid g3">
+    <div class="card">
+      <h3 style="margin-top:0">proposal.md</h3>
+      <p class="small muted">Intent, scope in/out, approach. Links to vault doc sections — never duplicates API shapes.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">specs/ (delta)</h3>
+      <p class="small muted">GIVEN/WHEN/THEN scenarios. Merges into main specs on archive.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">tasks.md</h3>
+      <p class="small muted">Checkbox checklist for the executor. Acceptance = named tests green.</p>
+    </div>
+  </div>
+
+  <div class="note">Matches <strong>D22</strong>: Opus authors proposals from settled docs; executor implements <code>tasks.md</code>; spec stays the contract.</div>
+</section>
+
+<!-- SPLIT -->
+<section id="split">
+  <h2>Two-repo split</h2>
+  <p>Keep this Obsidian vault as the design archive. Create a <strong>fresh code repo</strong> (D18: clean git history).</p>
+
+  <div class="split">
+    <div class="split-box vault">
+      <h4>📓 Obsidian vault (this folder)</h4>
+      <p class="small">Design reference. Stays read-only during build. Wikilinks OK here.</p>
+      <pre style="margin:8px 0 0;padding:10px;font-size:0.72rem">BNB Hack AI Trading Agent Edition/
+├── Halyrd — Architecture.md
+├── Halyrd — Frontend.md
+├── API &amp; DSL Reference.md
+└── references/</pre>
+    </div>
+    <div class="split-mid">→</div>
+    <div class="split-box code">
+      <h4>💻 New code repo <code>~/projects/halyrd</code></h4>
+      <p class="small">Fresh git init. Copy docs into <code>docs/</code>. OpenSpec lives here.</p>
+      <pre style="margin:8px 0 0;padding:10px;font-size:0.72rem">halyrd/
+├── apps/web · apps/api
+├── packages/...
+├── skill/
+├── openspec/
+├── docs/          ← copied vault docs
+└── justfile</pre>
+    </div>
+  </div>
+</section>
+
+<!-- PHASES -->
+<section id="phases">
+  <h2>8 phases — step by step</h2>
+  <div class="phases">
+
+    <div class="phase">
+      <div class="phase-num">0</div>
+      <div>
+        <div class="meta"><span class="pill">~15 min</span><span class="pill indigo">Prerequisites</span></div>
+        <h3>Install OpenSpec</h3>
+        <p class="small">Node ≥ 20.19.0 · Python 3.12+ with <code>uv</code> · <code>pnpm</code> · Cursor</p>
+        <pre>npm install -g @fission-ai/openspec@latest
+openspec --version</pre>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-num">1</div>
+      <div>
+        <div class="meta"><span class="pill">1–2 hr</span><span class="pill green">Scaffold</span></div>
+        <h3>Monorepo skeleton</h3>
+        <p class="small">Follow <code>skills/halyrd-monorepo/SKILL.md</code>. Copy 4 canonical docs to <code>docs/</code>.</p>
+        <ul>
+          <li>No root <code>.env</code> — secrets in <code>apps/api/.env</code> and <code>apps/web/.env</code></li>
+          <li>Root <code>package.json</code> only runs <code>turbo run &lt;task&gt;</code></li>
+          <li><code>apps/api</code> thin package.json shells out to <code>uv</code></li>
+        </ul>
+        <pre>git init &amp;&amp; git commit -m "chore: scaffold polyglot monorepo skeleton"</pre>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-num">2</div>
+      <div>
+        <div class="meta"><span class="pill">~30 min</span><span class="pill indigo">OpenSpec init</span></div>
+        <h3>Initialize OpenSpec</h3>
+        <pre>cd ~/projects/halyrd
+openspec init</pre>
+        <p class="small">Select Cursor · create config.yaml · core profile (<code>propose</code>, <code>apply</code>, <code>archive</code>)</p>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-num">3</div>
+      <div>
+        <div class="meta"><span class="pill">~30 min</span><span class="pill indigo">Config</span></div>
+        <h3>Configure <code>openspec/config.yaml</code></h3>
+        <p class="small">Inject Halyrd stack, doc paths, D22 rules. Then <code>openspec update</code>.</p>
+        <pre>context: |
+  Project: Halyrd (halyrd.xyz)
+  Stack: Python FastAPI + TanStack Start + SQLite
+  Docs: docs/Halyrd — Architecture.md (canonical)
+  Constraint: one change per slice, link don't duplicate
+
+rules:
+  proposal: [Link to vault sections, state in/out scope]
+  tasks: [Checkbox altitude, acceptance = named tests green]</pre>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-num">4</div>
+      <div>
+        <div class="meta"><span class="pill">~1 hr</span><span class="pill teal">Seed specs</span></div>
+        <h3>Seed baseline <code>openspec/specs/</code></h3>
+        <p class="small">Before any change proposals. Requirements + GIVEN/WHEN/THEN — not prose.</p>
+        <div class="tree" style="margin-top:8px">
+<span class="dir">openspec/specs/</span>
+├── <span class="dir">agent-core/</span>         <span class="comment">SignalEngine stub, scheduler, SQLite</span>
+├── <span class="dir">risk-engine/</span>        <span class="comment">Policy layer, eligibility D4</span>
+├── <span class="dir">execution/</span>          <span class="comment">Executor, PaperExecutor, QuoteVerifier</span>
+├── <span class="dir">api/</span>                <span class="comment">REST + WS catalog</span>
+├── <span class="dir">evaluation/</span>         <span class="comment">Presets, metrics contract §3.12</span>
+├── <span class="dir">frontend-dashboard/</span> <span class="comment">Agent zone screens</span>
+├── <span class="dir">strategy-dsl/</span>       <span class="comment">StrategySpec schema (stub MVP)</span>
+└── <span class="dir">identity/</span>           <span class="comment">ERC-8004 registration</span></div>
+        <pre>openspec validate</pre>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-num">5</div>
+      <div>
+        <div class="meta"><span class="pill red">Critical</span><span class="pill">Change #1</span></div>
+        <h3>Propose spine — paper loop + dashboard</h3>
+        <p class="small">Fresh context window. This is the demo core.</p>
+        <pre>/opsx:propose spine-paper-loop-dashboard</pre>
+        <p class="small"><strong>Acceptance:</strong> agent paper-trades headless · API serves equity/trades/journal · dashboard curve live · <code>risk_veto</code> end-to-end</p>
+        <pre>/opsx:apply
+/opsx:archive</pre>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-num">6</div>
+      <div>
+        <div class="meta"><span class="pill amber">Parallel lanes</span></div>
+        <h3>Changes #2a, #2b, #3, #4</h3>
+        <table>
+          <thead><tr><th>Change</th><th>Name</th><th>Key deliverable</th></tr></thead>
+          <tbody>
+            <tr><td class="k">2a</td><td><code>identity-erc8004</code></td><td>bnbagent testnet registration — before Jun 22</td></tr>
+            <tr><td class="k">2b</td><td><code>live-execution-twak</code></td><td>LiveExecutor, guardrails, kill switch, x402</td></tr>
+            <tr><td class="k">3</td><td><code>dashboard-buildout</code></td><td>/trades, /journal, /risk, /config, /settings</td></tr>
+            <tr><td class="k">4</td><td><code>track2-cmc-strategy-skill</code></td><td><strong>Due Jun 21</strong> — skill/ bundle, no full app needed</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-num">7</div>
+      <div>
+        <div class="meta"><span class="pill">Ongoing</span></div>
+        <h3>Daily rhythm (D22)</h3>
+        <div class="roles">
+          <div class="role-card planner">
+            <div class="who">Opus 4.8</div>
+            <div class="does">/opsx:propose · review · /opsx:verify</div>
+          </div>
+          <div class="role-arrow">→</div>
+          <div class="role-card human">
+            <div class="who">You</div>
+            <div class="does">Approve scope · secrets · just dev</div>
+          </div>
+          <div class="role-arrow">→</div>
+          <div class="role-card executor">
+            <div class="who">Fast executor</div>
+            <div class="does">/opsx:apply tasks.md only</div>
+          </div>
+        </div>
+        <ul>
+          <li>New context per change proposal and per apply session</li>
+          <li>Executor reads <code>tasks.md</code> — not the full vault</li>
+          <li>Design gap? Update artifact first, then continue apply</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="phase">
+      <div class="phase-num">8</div>
+      <div>
+        <div class="meta"><span class="pill">Once</span></div>
+        <h3>Secrets — per-app env</h3>
+        <pre># apps/api/.env (never commit)
+TWAK_API_KEY=
+BSC_RPC_URL=
+CMC_API_KEY=
+FEATHERLESS_API_KEY=
+
+# apps/web/.env
+VITE_API_URL=http://localhost:8000
+VITE_WS_URL=ws://localhost:8000</pre>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- CHANGES -->
+<section id="changes">
+  <h2>Change #1 — spine detail</h2>
+  <p>Architecture §7. Everything else depends on this vertical slice.</p>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--success)">Scope IN</h3>
+      <ul style="margin-left:18px;color:#d4d4d4;font-size:0.84rem">
+        <li>SQLite store, portfolio, fee_filter, risk_engine</li>
+        <li>RandomSignalEngine stub + paper loop</li>
+        <li>FastAPI read routes + WebSocket</li>
+        <li>Dashboard <code>/</code> — equity curve, journal, KPI strip</li>
+        <li>OpenAPI → packages/api-types codegen</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0;color:var(--muted)">Scope OUT</h3>
+      <ul style="margin-left:18px;color:var(--muted);font-size:0.84rem">
+        <li>TWAK / LiveExecutor</li>
+        <li>ERC-8004 identity</li>
+        <li>Strategy builder /research</li>
+        <li>Backtest sessions</li>
+        <li>QuoteVerifier (CMC mid OK for stub)</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Expected <code>apps/api/src/</code> layout</h3>
+  <div class="tree">
+<span class="dir">apps/api/src/</span>
+├── <span class="dir">store/</span>          <span class="comment">SQLite persistence</span>
+├── <span class="dir">portfolio/</span>      <span class="comment">price-aware balances</span>
+├── <span class="dir">market/</span>         <span class="comment">CMC data pull</span>
+├── <span class="dir">signal/</span>         <span class="comment">SignalEngine + RandomSignalEngine stub</span>
+├── <span class="dir">risk/</span>           <span class="comment">risk_engine + fee_filter</span>
+├── <span class="dir">execution/</span>      <span class="comment">Executor + PaperExecutor</span>
+├── <span class="dir">loop/</span>           <span class="comment">scheduler main loop</span>
+├── <span class="dir">api/</span>            <span class="comment">FastAPI + WebSocket</span>
+└── <span class="dir">journal/</span>        <span class="comment">deterministic entries (Featherless later)</span>
+  </div>
+
+  <h3>tasks.md acceptance tests</h3>
+  <table>
+    <thead><tr><th>Test</th><th>Proves</th></tr></thead>
+    <tbody>
+      <tr><td class="k"><code>test_store_roundtrip</code></td><td>SQLite schema works</td></tr>
+      <tr><td class="k"><code>test_risk_veto_daily_dd</code></td><td>Policy layer blocks breach</td></tr>
+      <tr><td class="k"><code>test_paper_loop_one_cycle</code></td><td>Headless loop runs</td></tr>
+      <tr><td class="k"><code>test_api_equity_journal</code></td><td>REST contract matches §4</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- WORKFLOW -->
+<section id="workflow">
+  <h2>OpenSpec CLI helpers</h2>
+  <pre>openspec list                              # active changes
+openspec show spine-paper-loop-dashboard   # change details
+openspec validate spine-paper-loop-dashboard
+openspec view                              # interactive dashboard
+openspec update                            # refresh agent slash commands</pre>
+
+  <h3>Context hygiene</h3>
+  <div class="grid g3">
+    <div class="card"><h3 style="margin-top:0">✓ Do</h3><p class="small">Fresh context per propose and apply · Link doc sections in proposals · One slice per change</p></div>
+    <div class="card"><h3 style="margin-top:0">✗ Don't</h3><p class="small">Ask executor to read all vault docs · Duplicate API shapes · One change per module · Wait on profitable strategy</p></div>
+    <div class="card"><h3 style="margin-top:0">↻ When stuck</h3><p class="small">Update artifact → continue apply · Same intent = update change · Scope exploded = new change</p></div>
+  </div>
+</section>
+
+<!-- PRIORITY -->
+<section id="priority">
+  <h2>Deadline priority — Jun 19 perspective</h2>
+  <table>
+    <thead><tr><th>Pri</th><th>Deliverable</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr class="p0"><td>P0</td><td>Monorepo + OpenSpec init + seed specs</td><td>Unblocks everything</td></tr>
+      <tr class="p0"><td>P0</td><td>Change #1 spine</td><td>Track 1 demo core</td></tr>
+      <tr class="p0"><td>P0</td><td>Change #4 Track 2 skill bundle</td><td><strong>Due Jun 21</strong> — ships without full app</td></tr>
+      <tr class="p1"><td>P1</td><td>Change #2a ERC-8004</td><td>Registration before Jun 22</td></tr>
+      <tr class="p1"><td>P1</td><td>Change #2b live TWAK</td><td>Live week Jun 22–28</td></tr>
+      <tr><td>P2</td><td>Change #3 dashboard buildout</td><td>Demo polish</td></tr>
+      <tr><td>P3</td><td>Builder /research, backtest wizard</td><td>Deprioritized per Architecture §7</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- PITFALLS -->
+<section id="pitfalls">
+  <h2>Common pitfalls</h2>
+  <table>
+    <thead><tr><th>Pitfall</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Duplicating API shapes</td><td>Link to <code>docs/API &amp; DSL Reference.md</code> §4</td></tr>
+      <tr><td class="k">One change per module</td><td>Merge into slice-level changes per §7</td></tr>
+      <tr><td class="k">Executor re-derives architecture</td><td><code>tasks.md</code> checklist only</td></tr>
+      <tr><td class="k">Waiting on strategy</td><td><code>RandomSignalEngine</code> stub is intentional (D19)</td></tr>
+      <tr><td class="k">Root .env</td><td>Scope secrets per app</td></tr>
+      <tr><td class="k">Wikilinks in code repo</td><td>Convert to relative paths in <code>docs/</code></td></tr>
+      <tr><td class="k">Overview.html says "Keel"</td><td>Ignore — Architecture is canonical</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- HANDOFF -->
+<section id="handoff">
+  <h2>Handoff prompt — Claude Opus 4.8</h2>
+  <p>Copy into a <strong>new chat</strong> with the <code>halyrd</code> code repo as workspace root. Update the checklist block first.</p>
+
+  <ul class="checklist" id="progress-checklist">
+    <li><input type="checkbox" id="c1"><label for="c1">Monorepo scaffolded per halyrd-monorepo SKILL.md</label></li>
+    <li><input type="checkbox" id="c2"><label for="c2">OpenSpec initialized (openspec init + config.yaml)</label></li>
+    <li><input type="checkbox" id="c3"><label for="c3">Baseline specs seeded in openspec/specs/</label></li>
+    <li><input type="checkbox" id="c4"><label for="c4">Change #1 proposed</label></li>
+    <li><input type="checkbox" id="c5"><label for="c5">Change #1 implemented</label></li>
+    <li><input type="checkbox" id="c6"><label for="c6">Change #4 (Track 2) proposed</label></li>
+    <li><input type="checkbox" id="c7"><label for="c7">Change #4 shipped to skill/</label></li>
+  </ul>
+
+  <div class="handoff-wrap">
+    <button class="copy-btn" id="copy-btn" onclick="copyHandoff()">Copy prompt</button>
+    <pre id="handoff-prompt"># Halyrd — OpenSpec Build Handoff
+
+You are the **planning architect** for Halyrd (halyrd.xyz), a BNB Hack entry (CoinMarketCap × Trust Wallet × BNB Chain). Your job is to author OpenSpec change proposals and review implementation — NOT to write application code directly. A faster executor model implements your tasks.md via /opsx:apply.
+
+## Project summary
+
+Halyrd is a self-custodial AI trading agent that paper-trades live markets and only graduates to real funds after proving risk discipline. Hard limits are enforced at the TWAK signing layer, not in the LLM prompt.
+
+- Track 1: Live spot agent on BSC via TWAK, scored on live PnL Jun 22–28
+- Track 2: Portable CMC Skill that authors backtestable StrategySpecs (due Jun 21)
+
+## Canonical docs (read first — in docs/)
+
+1. docs/Halyrd — Architecture.md — components, D1–D22, build order §7
+2. docs/Halyrd — Frontend.md — IA, screens, builder §4.8
+3. docs/API &amp; DSL Reference.md — REST/WS, StrategySpec DSL, QuoteVerifier
+4. docs/Track 2 — CMC Strategy Skill.md — Track 2 deliverable
+
+## Stack (locked)
+
+- Backend: Python FastAPI + asyncio + SQLite (apps/api, uv)
+- Frontend: TanStack Start + React + Zustand + Recharts + Tailwind (apps/web)
+- Types: packages/api-types from OpenAPI
+- Monorepo: Turborepo + pnpm; justfile for cross-language boot
+- OpenSpec: openspec/ + openspec/config.yaml
+
+## Workflow
+
+1. Read canonical docs + openspec/specs/
+2. /opsx:propose &lt;name&gt; — one change per vertical slice
+3. Link doc sections; state in/out scope; tasks.md with named-test acceptance
+4. /opsx:verify before /opsx:archive
+5. Never duplicate API shapes — reference API &amp; DSL Reference §4
+
+## Build order
+
+| # | Change | Acceptance |
+|---|--------|------------|
+| 1 | spine-paper-loop-dashboard | Paper loop headless; API equity/trades/journal; dashboard curve; risk_veto E2E |
+| 2a | identity-erc8004 | ERC-8004 on BSC testnet |
+| 2b | live-execution-twak | twak_block real; PAPER→LIVE; first tx hash |
+| 3 | dashboard-buildout | All agent-zone routes |
+| 4 | track2-cmc-strategy-skill | Judge path: paste → spec → validate |
+
+## Hard constraints (do not reopen)
+
+D18 fresh repo · D19 SignalEngine stub · D22 one change per slice · D5 capital-agnostic · D14 force-promote allowed · /agents/{id}/… paths · no root .env · spot only hackathon
+
+## Current state
+
+[UPDATE: check off completed items from tutorial checklist]
+
+## Immediate next action
+
+1. Seed openspec/specs/ from four canonical docs
+2. /opsx:propose spine-paper-loop-dashboard
+3. In parallel: /opsx:propose track2-cmc-strategy-skill (due Jun 21)
+
+## apps/api/src/ layout
+
+store/ · portfolio/ · market/ · signal/ · risk/ · execution/ · loop/ · api/ · journal/
+
+## Do NOT build now
+
+Futures · auto-promotion · full /research wizard · Strategy Versions UI · landing pages · Smart Router quotes
+
+Begin by reading docs/Halyrd — Architecture.md §7 and openspec/config.yaml, then report repo state and propose the next change.</pre>
+  </div>
+</section>
+
+<!-- NEXT -->
+<section id="next">
+  <h2>Do this now</h2>
+  <div class="timeline" style="display:grid;gap:10px">
+    <div class="card" style="border-color:#3730a3">
+      <strong>1.</strong> Create <code>~/projects/halyrd</code> and scaffold monorepo (Phase 1)
+    </div>
+    <div class="card" style="border-color:#3730a3">
+      <strong>2.</strong> <code>openspec init</code> + write <code>config.yaml</code> (Phase 2–3)
+    </div>
+    <div class="card" style="border-color:#3730a3">
+      <strong>3.</strong> Seed <code>openspec/specs/</code> from four canonical docs (Phase 4)
+    </div>
+    <div class="card" style="border-color:#14532d">
+      <strong>4.</strong> Hand prompt above to Opus 4.8 → propose Change #1 + #4 in parallel
+    </div>
+    <div class="card" style="border-color:#14532d">
+      <strong>5.</strong> Faster model runs <code>/opsx:apply</code> on resulting tasks.md
+    </div>
+  </div>
+
+  <footer>
+    Generated from vault review · Jun 19, 2026 · Canonical docs remain source of truth in <code>Halyrd — Architecture.md</code> · <a href="https://github.com/Fission-AI/OpenSpec" target="_blank">OpenSpec</a>
+  </footer>
+</section>
+
+</main>
+</div>
+
+<script>
+  // Sidebar active link on scroll
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('nav.side a');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        navLinks.forEach(a => a.classList.remove('active'));
+        const link = document.querySelector(`nav.side a[href="#${e.target.id}"]`);
+        if (link) link.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  sections.forEach(s => observer.observe(s));
+
+  // Copy handoff prompt
+  function copyHandoff() {
+    const text = document.getElementById('handoff-prompt').innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy prompt'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+
+  // Persist checklist to localStorage
+  const checklist = document.getElementById('progress-checklist');
+  checklist.querySelectorAll('input').forEach(cb => {
+    const key = 'halyrd-tutorial-' + cb.id;
+    cb.checked = localStorage.getItem(key) === '1';
+    cb.addEventListener('change', () => localStorage.setItem(key, cb.checked ? '1' : '0'));
+  });
+</script>
+</body>
+</html>
