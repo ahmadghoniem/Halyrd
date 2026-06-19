@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
-### Requirement: Two-stage fee filter before risk
-A two-stage fee filter MUST run before the Risk Engine (API & DSL §1): a cheap `pre_check()` on CMC/replay mid + static cost guess gates whether a quote is fetched, then `check()` on the verified quote requires `expected_edge_usd > min_edge_cost_multiple × (fee_usd + gas_usd + slippage_usd)`. A blocked trade MUST be skipped with a journal entry explaining the fee rejection.
+### Requirement: Fee filter before risk
+A fee filter MUST run before the Risk Engine on the verified quote (API & DSL §1): `check()` requires `expected_edge_usd > min_edge_cost_multiple × (fee_usd + gas_usd + slippage_usd)`. A blocked trade MUST be skipped with a journal entry explaining the fee rejection. (The cheap `pre_check()` pre-stage — a gate that avoids fetching a quote when quotes are costly — is a live-mode optimization added in Change #2b; with the Spine's free replay quotes it earns nothing.)
 
 #### Scenario: Edge too small vs cost
 - **WHEN** expected edge is below `min_edge_cost_multiple` times the verified total cost
@@ -35,11 +35,11 @@ On reaching `max_consecutive_losses` the Risk Engine MUST stand aside (pause new
 - **THEN** the order is vetoed until the cooldown completes
 
 ### Requirement: EvaluationConfig Balanced default
-A new agent created without a custom config MUST carry a versioned EvaluationConfig with the Balanced preset: `max_drawdown_pct=20`, `daily_drawdown_pct=8`, `max_consecutive_losses=4`, `eval_window_days=7`, `trade_floor=10`, `market_mode=spot`, `promotion_mode=manual` (Architecture §4.2, appendix schema). The profitability definition MUST be fixed across presets (D4).
+A new agent created without a custom config MUST carry a versioned EvaluationConfig using the Balanced thresholds **except `max_drawdown_pct=30`** (the hackathon live-window ceiling): `max_drawdown_pct=30`, `daily_drawdown_pct=8`, `max_consecutive_losses=4`, `eval_window_days=7`, `trade_floor=10`, `market_mode=spot`, `promotion_mode=manual` (Architecture §4.2, appendix schema). The profitability definition MUST be fixed across presets (D4). NB: 30% equals the *example* competition DQ threshold — keep the operative ceiling a margin below the confirmed DQ line.
 
 #### Scenario: Balanced on spawn
 - **WHEN** an agent is seeded without custom config
-- **THEN** its EvaluationConfig is Balanced with the values above and `market_mode=spot`
+- **THEN** its EvaluationConfig has the values above (`max_drawdown_pct=30`) and `market_mode=spot`
 
 ### Requirement: Eligibility signal
 The Risk Engine MUST compute an eligibility signal: ELIGIBLE when, over the evaluation window, there is positive expectancy after fees, at least `trade_floor` closed trades, and no max-drawdown breach; otherwise the state stays "Evaluating" and the window extends if the trade floor is unmet (D4). Eligibility is a signal only — it MUST NOT trigger any automatic action.

@@ -29,7 +29,7 @@ The dashboard MUST render a KPI strip from the canonical `Metrics` shape (`net_r
 - **THEN** the six canonical metric fields are displayed
 
 ### Requirement: Watchlist spawn picker
-The dashboard MUST present a watchlist selection step as a panel/modal within the agent zone (not a separate route) that lists the liquidity-ranked candidates from `GET /agents/current/watchlist/candidates`, shows the recommended presets, and lets the user pick how many tokens to watch (3–5) or accept a preset; confirming MUST commit the selection via `PUT /agents/current/watchlist` as a new versioned config (Frontend spawn flow, §4.1). The agent's seeded recommended-preset default MUST let the dashboard render without forcing the picker first.
+The dashboard MUST present a watchlist selection step as a panel/modal within the agent zone (not a separate route) that lists the liquidity-ranked candidates from `GET /agents/current/watchlist/candidates`, highlights the top-N default, and lets the user pick any 3–5; confirming MUST commit the selection via `PUT /agents/current/watchlist` as a new versioned config (Frontend spawn flow, §4.1). The agent's seeded top-N (default 4) default MUST let the dashboard render without forcing the picker first.
 
 #### Scenario: Picker offers ranked candidates and presets
 - **WHEN** the user opens the watchlist picker
@@ -38,7 +38,7 @@ The dashboard MUST present a watchlist selection step as a panel/modal within th
 
 #### Scenario: Default lets the dashboard load without picking
 - **WHEN** the dashboard loads for a freshly seeded agent
-- **THEN** the recommended-preset default watchlist is active and the dashboard renders without requiring the picker
+- **THEN** the seeded top-N default watchlist is active and the dashboard renders without requiring the picker
 
 ### Requirement: PAPER status badge
 The global header MUST show the status badge; in the Spine the agent is PAPER, badge copy "Forward testing" (Frontend §2). State MUST come from `GET /agents/current` and update on the `status_change` event via the agent store.

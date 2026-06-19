@@ -97,7 +97,7 @@ Every `StrategyConfig` and `Executor` carries **`market_mode: spot | futures`**.
 - **Source:** CMC MCP server (already connected: `cmc-skill-hub`).
 - **Pulls per cycle:** spot prices + OHLCV for the watchlist, Fear & Greed index, funding rates (market conditions context), optional social sentiment. One of these calls per cycle is the x402-gated call (D7).
 - **Derived indicators (computed locally):** short-term mean (e.g. 24h SMA), deviation bands, RSI(14).
-- **Watchlist:** a backend script ranks the 149 eligible tokens by liquidity and surfaces the top ~7; the user picks how many to trade (3–5, like picking a preset), defaulting to a sensible 3–5 (e.g. **ETH, CAKE, LINK, AVAX** vs **USDT**) so the spawn flow has a one-click happy path. Same watchlist drives forward-test and live (D14's honesty rule). The choice is part of the versioned config (§3.11) and must re-sync the TWAK allowlist (§3.5, ⊇ invariant); the QuoteVerifier's pinned v3 fee tier is resolved per selected token at selection time, not hardcoded.
+- **Watchlist:** a backend script ranks the 149 eligible tokens by liquidity (vs **USDT**) and surfaces the top ~7; the user picks how many to trade (any 3–5), defaulting to the **top-N (default 4) of the ranking** so the spawn flow has a one-click happy path — **no hardcoded symbol list or named presets**. Same watchlist drives forward-test and live (D14's honesty rule). The choice is part of the versioned config (§3.11) and must re-sync the TWAK allowlist (§3.5, ⊇ invariant); the QuoteVerifier's fee tier is resolved per selected token at selection time, not hardcoded.
 
 ### 3.2 Signal Engine — mean reversion with a market conditions filter
 
@@ -238,6 +238,8 @@ Spot is long-only and sits in stables between trades, so drawdown is naturally c
 
 One-line rationale per preset — Conservative: "prove it slowly, fail safe." Balanced: "the honest middle." Aggressive: "reach live faster, accept shakier evidence and more risk."
 
+**Hackathon seed override (live window):** the seeded agent runs `max_drawdown_pct=30` — more headroom than Balanced's 20 — for the competition. 30% is the *example* DQ threshold in the brief; confirm the actual DQ line and keep the operative ceiling a margin below it (a cap *at* the DQ line gives zero margin: your halt and disqualification trigger together).
+
 *Futures would need its own preset table (leverage cap, tighter drawdowns, funding awareness) when that executor is built — out of scope now (D20). The profitability definition stays identical across modes; only thresholds would change.*
 
 ---
@@ -330,7 +332,7 @@ EvaluationConfig:
   market_mode: spot              # spot | futures (futures presets deferred — D20)
   preset: balanced               # conservative | balanced | aggressive | custom
 
-  max_drawdown_pct: 20.0         # spot balanced default
+  max_drawdown_pct: 30.0         # hackathon live-window ceiling (Balanced base = 20; raised for live week — keep a margin under the DQ line)
   daily_drawdown_pct: 8.0
   max_consecutive_losses: 4      # stand-aside trigger
 

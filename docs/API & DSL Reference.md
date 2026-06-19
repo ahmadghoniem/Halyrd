@@ -15,7 +15,7 @@
 ### Decisions
 
 - 🔵 **TWAK is the single quote source for both paper and live.** The verifier calls TWAK's own routed quote (`twak swap … --quote-only`, best-execution across routes) and that one `VerifiedQuote` feeds **both** `PaperExecutor` and `LiveExecutor`. This is the honesty lever: paper and live cannot drift because they price off the identical source (Architecture §2 — the brain can't tell paper from live). It is also *less code* than a bespoke on-chain quoter, and TWAK already routes v2/v3/stable correctly.
-- 🔵 **Two-stage fee filter** (resolves the signal→filter→quote circularity). A cheap pre-filter on CMC mid + static cost estimate gates whether we spend a TWAK quote call; the real fee filter runs *after* the verified quote.
+- 🔵 **Fee filter** on the verified quote (`expected_edge > N × total_cost`). 🟡 A cheap `pre_check()` pre-stage (CMC mid + static cost) that gates whether a quote is fetched is added in **2b** — it resolves the signal→quote circularity only when quoting costs money/latency; with the Spine's free replay quotes it earns nothing, so the Spine runs single-stage.
 - 🔵 **Skip-and-journal on quote failure — never fall back to CMC mid.** Falling back to mid would silently reintroduce the dishonest fill the verifier exists to prevent.
 - 🟡 **QuoterV2 / Smart Router as an optional cross-check.** A direct PancakeSwap QuoterV2 `eth_call` can later cross-check TWAK's quote (divergence guard) for extra safety. Verified contracts (BscScan 2026-06-17): QuoterV2 `0xB048Bbc1Ee6b733FFfCFb9e9CeF7375518e25997`, Smart Router `0x13f4EA83D0bd40E75C8222255bc855a974568Dd4`. Not needed while TWAK is the source of truth.
 
@@ -23,7 +23,7 @@
 
 ```
 SignalEngine.generate()
-  → fee_filter.pre_check()    # cheap: CMC mid + static cost guess; kills obvious no-edge signals
+  → fee_filter.pre_check()    # 🟡 2b only — skipped in the Spine (replay quotes are free)
   → QuoteVerifier.verify()    # TWAK --quote-only → executable price + impact + real fee/gas
   → fee_filter.check()        # real: verified price, swap fee bps, gas-in-USD, slippage
   → risk_engine.evaluate()    # policy veto (drawdown, streak, eligibility) — sees the costed order

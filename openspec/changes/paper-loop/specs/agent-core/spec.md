@@ -36,11 +36,11 @@ The system SHALL persist agents, trades, hourly equity snapshots, journal entrie
 - **THEN** the array length is 1 and `/agents/current` resolves to that agent
 
 ### Requirement: Versioned watchlist as tradeable universe
-The agent's tradeable universe MUST be an explicit `watchlist` carried on the agent's versioned config (alongside `EvaluationConfig`), not a hardcoded constant, so forward-test and live trade the identical set (Architecture §3.1, §4.1). A new agent MUST be seeded with a recommended-preset default watchlist of 3–5 symbols, each with a fee tier resolved per token at selection. Committing a new selection MUST write a new versioned config. The loop, replay feed, and portfolio MUST trade only symbols in the active watchlist. The TWAK allowlist ⊇ watchlist sync is deferred to Change #2b.
+The agent's tradeable universe MUST be an explicit `watchlist` carried on the agent's versioned config (alongside `EvaluationConfig`), not a hardcoded constant, so forward-test and live trade the identical set (Architecture §3.1, §4.1). A new agent MUST be seeded with the **top-N of the liquidity ranking** (default N=4), each entry with a fee tier resolved per token at selection — **no hardcoded symbol list**. Committing a new selection MUST write a new versioned config. The loop, replay feed, and portfolio MUST trade only symbols in the active watchlist. The TWAK allowlist ⊇ watchlist sync is deferred to Change #2b.
 
 #### Scenario: Seeded default watchlist
 - **WHEN** an agent is seeded without a custom watchlist
-- **THEN** its versioned config carries a recommended-preset default watchlist of 3–5 symbols
+- **THEN** its versioned config carries the top-N (default 4) of the liquidity ranking
 - **AND** each entry has a fee tier resolved at selection
 
 #### Scenario: Loop trades only the watchlist
@@ -48,16 +48,16 @@ The agent's tradeable universe MUST be an explicit `watchlist` carried on the ag
 - **THEN** signals and fills are produced only for symbols in the active watchlist
 
 ### Requirement: Liquidity-ranked watchlist candidates
-The system MUST rank the eligible token universe by **PancakeSwap pool liquidity** via a `LiquiditySource` collaborator and expose the top candidates (≈7), each with a resolved fee tier, plus **recommended presets** — named selections (e.g. Core-3, Balanced-4, Diversified-5) over the ranked candidates (Architecture §3.1, §4.1–4.2). Ranking MUST run only at spawn or on demand, never on the per-cycle money path, and MUST be interface-backed so tests use a deterministic fixture. If the live source is unavailable, the system MUST fall back to a recommended-preset default so agent creation never blocks.
+The system MUST rank the eligible token universe by **PancakeSwap pool liquidity** via a `LiquiditySource` collaborator and expose the top candidates (≈7), each with a resolved fee tier (Architecture §3.1, §4.1). The user selects **any 3–5** of the ranked candidates; the seeded default is the **top-N (default 4)**. There MUST be **no hardcoded preset symbol lists or named tiers** — every selection is derived from the ranking. Ranking MUST run only at spawn or on demand, never on the per-cycle money path, and MUST be interface-backed so tests use a deterministic fixture. If the live source is unavailable, the system MUST fall back to the most recent cached ranking, else a bundled deterministic ranking fixture, so agent creation never blocks.
 
-#### Scenario: Ranked candidates with presets
+#### Scenario: Ranked candidates
 - **WHEN** watchlist candidates are requested for spawn
 - **THEN** the top candidates are returned ranked by PancakeSwap liquidity, each with a fee tier
-- **AND** at least one recommended preset selects a 3–5 symbol subset
+- **AND** the default selection is the top-N (default 4), with the user free to pick any 3–5
 
 #### Scenario: Source unavailable falls back
 - **WHEN** the live PancakeSwap liquidity source is unavailable at spawn
-- **THEN** a recommended-preset default watchlist is used and agent creation proceeds
+- **THEN** the most recent cached ranking (else a bundled deterministic fixture) is used and agent creation proceeds
 
 #### Scenario: Ranking stays off the money path
 - **WHEN** the scheduler runs a trading cycle

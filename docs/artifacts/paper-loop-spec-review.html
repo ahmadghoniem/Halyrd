@@ -133,7 +133,6 @@
   <div class="pipe">
     <div class="step">pull<small>market data</small></div><span class="arrow">→</span>
     <div class="step">signal<small>SignalEngine</small></div><span class="arrow">→</span>
-    <div class="step gate">pre_check<small>cheap fee gate</small></div><span class="arrow">→</span>
     <div class="step">verify<small>QuoteVerifier</small></div><span class="arrow">→</span>
     <div class="step gate">check<small>real fee filter</small></div><span class="arrow">→</span>
     <div class="step veto">risk<small>policy veto</small></div><span class="arrow">→</span>
@@ -220,7 +219,7 @@
 
       <div class="req">
         <h4>Versioned watchlist as tradeable universe<span class="modal must">MUST</span></h4>
-        <p class="desc">Watchlist lives on the versioned config (not a constant). Seed a recommended-preset default of 3–5 symbols, fee tier per token. New selection → new config version. Loop/feed/portfolio trade only the active set.</p>
+        <p class="desc">Watchlist lives on the versioned config (not a constant). Seed the <b>top-N (default 4) of the liquidity ranking</b> — no hardcoded symbols. New selection → new config version. Loop/feed/portfolio trade only the active set.</p>
         <div class="scn"><div class="sname">Scenario: Seeded default watchlist</div><ul>
           <li><b>WHEN</b> an agent is seeded without a custom watchlist</li>
           <li><b>THEN</b> its config carries a 3–5 symbol preset default, each with a fee tier</li>
@@ -233,11 +232,11 @@
 
       <div class="req">
         <h4>Liquidity-ranked watchlist candidates<span class="modal must">MUST</span></h4>
-        <p class="desc">Rank eligible tokens by PancakeSwap pool liquidity via <code>LiquiditySource</code>; expose ~7 candidates + named presets (Core-3 / Balanced-4 / Diversified-5). Ranking runs only at spawn/on-demand — <b>never per-cycle</b> — and is fixture-backed; falls back to a preset default if the source is down.</p>
-        <div class="scn"><div class="sname">Scenario: Ranked candidates with presets</div><ul>
+        <p class="desc">Rank eligible tokens by PancakeSwap pool liquidity via <code>LiquiditySource</code>; expose ~7 candidates. User picks <b>any 3–5</b>; default = <b>top-N (default 4)</b>. <b>No hardcoded preset symbol lists or named tiers</b> — every selection derived from the ranking. Ranking runs only at spawn/on-demand — <b>never per-cycle</b> — fixture-backed; falls back to cached ranking, else the fixture, if the source is down.</p>
+        <div class="scn"><div class="sname">Scenario: Ranked candidates</div><ul>
           <li><b>WHEN</b> candidates are requested for spawn</li>
           <li><b>THEN</b> top candidates returned ranked by liquidity, each with a fee tier</li>
-          <li><b>AND</b> ≥1 preset selects a 3–5 symbol subset</li>
+          <li><b>AND</b> default selection is the top-N (default 4); user may pick any 3–5</li>
         </ul></div>
         <div class="scn"><div class="sname">Scenario: Ranking stays off the money path</div><ul>
           <li><b>WHEN</b> the scheduler runs a trading cycle</li>
@@ -265,8 +264,8 @@
     <div class="body">
 
       <div class="req">
-        <h4>Two-stage fee filter before risk<span class="modal must">MUST</span></h4>
-        <p class="desc">Cheap <code>pre_check()</code> on mid + static cost gates the quote; <code>check()</code> on the verified quote requires <span class="mono">expected_edge_usd &gt; min_edge_cost_multiple × (fee+gas+slippage)</span>. Blocked → skip + journal.</p>
+        <h4>Fee filter before risk<span class="modal must">MUST</span></h4>
+        <p class="desc"><code>check()</code> on the verified quote requires <span class="mono">expected_edge_usd &gt; min_edge_cost_multiple × (fee+gas+slippage)</span>. Blocked → skip + journal. (The cheap <code>pre_check()</code> pre-stage is a 2b live-mode optimization — free quotes here, so it earns nothing.)</p>
         <div class="scn"><div class="sname">Scenario: Edge too small vs cost</div><ul>
           <li><b>WHEN</b> edge &lt; multiple × verified total cost</li>
           <li><b>THEN</b> trade is skipped</li>
@@ -308,10 +307,10 @@
 
       <div class="req">
         <h4>EvaluationConfig Balanced default<span class="modal must">MUST</span></h4>
-        <p class="desc">Default versioned config: <span class="mono">max_drawdown_pct=20, daily_drawdown_pct=8, max_consecutive_losses=4, eval_window_days=7, trade_floor=10, market_mode=spot, promotion_mode=manual</span>. Profitability definition fixed across presets (D4).</p>
+        <p class="desc">Default versioned config: <span class="mono">max_drawdown_pct=30, daily_drawdown_pct=8, max_consecutive_losses=4, eval_window_days=7, trade_floor=10, market_mode=spot, promotion_mode=manual</span>. DD raised to 30 for the live window (Balanced base = 20) — see ⚠ note. Profitability definition fixed across presets (D4).</p>
         <div class="scn"><div class="sname">Scenario: Balanced on spawn</div><ul>
           <li><b>WHEN</b> an agent is seeded without custom config</li>
-          <li><b>THEN</b> EvaluationConfig is Balanced with those values and spot</li>
+          <li><b>THEN</b> EvaluationConfig has those values (<code>max_drawdown_pct=30</code>) and spot</li>
         </ul></div>
       </div>
 
@@ -403,7 +402,7 @@
   <p class="lead">Tick these off yourself. Anything unchecked is a question to resolve <em>before</em> Kimi starts, not during.</p>
   <ul class="check">
     <li><input type="checkbox" id="c1"><label for="c1"><b>Every requirement maps to ≥1 named test</b> in the build order, and each test name is unambiguous.</label></li>
-    <li><input type="checkbox" id="c2"><label for="c2"><b>The Balanced preset numbers</b> are the ones you actually want for live week (DD 20% / daily 8% / streak 4 / floor 10 / window 7d).</label></li>
+    <li><input type="checkbox" id="c2"><label for="c2"><b>The seeded EvaluationConfig numbers</b> are right for live week (DD <b>30%</b> / daily 8% / streak 4 / floor 10 / window 7d). ⚠ 30% = the example DQ line — confirm the real DQ threshold and keep a margin below it.</label></li>
     <li><input type="checkbox" id="c3"><label for="c3"><b>Quote source is consistent</b> — replay now, real TWAK <span class="mono">--quote-only</span> in 2b. Aligned across the execution spec, design.md, and Architecture §3.5; QuoterV2 is an optional cross-check only.</label></li>
     <li><input type="checkbox" id="c4"><label for="c4"><b>Default watchlist symbols</b> (the preset default, e.g. ETH/CAKE/LINK/AVAX) are confirmed against the eligible-149 with deep v3 liquidity.</label></li>
     <li><input type="checkbox" id="c5"><label for="c5"><b>The cadence</b> (15–30 min) and <code>min_edge_cost_multiple=3</code> are sane for the account size you'll run.</label></li>
