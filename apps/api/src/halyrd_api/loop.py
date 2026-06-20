@@ -20,6 +20,7 @@ from halyrd_api.models import (
 from halyrd_api.portfolio import Portfolio
 from halyrd_api.quotes import InsufficientLiquidity, QuoteDivergence, QuoteStale
 from halyrd_api.risk import RiskEngine
+from halyrd_api.seed import SEED_AGENT_ID
 from halyrd_api.signals import RandomSignalEngine
 from halyrd_api.store import Store
 
@@ -30,7 +31,6 @@ class PaperLoop:
     def __init__(
         self,
         store: Store,
-        agent_id: str,
         config_version_id: str,
         watchlist: Watchlist,
         starting_balance: float,
@@ -45,7 +45,6 @@ class PaperLoop:
         eval_state: dict[str, Any],
     ) -> None:
         self.store = store
-        self.agent_id = agent_id
         self.config_version_id = config_version_id
         self.watchlist = watchlist
         self.starting_balance = starting_balance
@@ -86,7 +85,7 @@ class PaperLoop:
         if self._daily_anchor_date != today:
             self._daily_anchor_date = today
             self.daily_peak_equity = equity
-            await self.store.update_evaluation_state(self.agent_id, last_reset_ts=now)
+            await self.store.update_evaluation_state(last_reset_ts=now)
         if equity > self.daily_peak_equity:
             self.daily_peak_equity = equity
 
@@ -97,7 +96,7 @@ class PaperLoop:
             dd_from_peak=dd,
             config_version_id=self.config_version_id,
         )
-        await self.store.insert_equity_snapshot(self.agent_id, snapshot)
+        await self.store.insert_equity_snapshot(snapshot)
         self.events.publish(
             "snapshot",
             {
@@ -114,7 +113,7 @@ class PaperLoop:
             block = self.risk_engine.breach_block(
                 snapshot, breach.rule or "", breach.reason or ""
             )
-            await self.store.insert_risk_block(self.agent_id, block)
+            await self.store.insert_risk_block(block)
             await self._journal(self.journal.breach(breach.rule or "", breach.reason or ""))
             await self._mark_config_failed()
             self.events.publish(
@@ -148,7 +147,7 @@ class PaperLoop:
 
     async def _journal(self, entry: JournalEntry) -> None:
         """Persist a journal entry and push it over the WS hub."""
-        await self.store.insert_journal_entry(self.agent_id, entry)
+        await self.store.insert_journal_entry(entry)
         self.events.publish(
             "journal_entry",
             {
@@ -187,7 +186,6 @@ class PaperLoop:
                 self.journal.risk_veto("-", veto.rule or "", veto.reason or "")
             )
             await self.store.insert_risk_block(
-                self.agent_id,
                 self.risk_engine.breach_block(
                     EquitySnapshot(
                         ts=now,
@@ -312,7 +310,7 @@ class PaperLoop:
                 phase="paper",
                 config_version_id=self.config_version_id,
             )
-            await self.store.insert_trade(self.agent_id, trade)
+            await self.store.insert_trade(trade)
             await self._update_consecutive_losses(realized_pnl)
             await self._journal(
                 self.journal.executed(symbol, side, fill.size, fill.fill_price, realized_pnl)
@@ -335,13 +333,11 @@ class PaperLoop:
     async def _update_consecutive_losses(self, pnl: float) -> None:
         if pnl < 0:
             await self.store.update_evaluation_state(
-                self.agent_id,
                 consecutive_losses=self.eval_state["consecutive_losses"] + 1,
             )
             self.eval_state["consecutive_losses"] += 1
         else:
             await self.store.update_evaluation_state(
-                self.agent_id,
                 consecutive_losses=0,
             )
             self.eval_state["consecutive_losses"] = 0
@@ -352,13 +348,11 @@ class PaperLoop:
         if window_start is not None:
             elapsed = max((now - window_start).days, 0)
             if elapsed != self.eval_state["window_days_elapsed"]:
-                await self.store.update_evaluation_state(
-                    self.agent_id, window_days_elapsed=elapsed
-                )
+                await self.store.update_evaluation_state(window_days_elapsed=elapsed)
                 self.eval_state["window_days_elapsed"] = elapsed
 
-        trades = await self.store.get_trades(self.agent_id, phase="paper", limit=10_000)
-        snapshots = await self.store.get_equity_snapshots(self.agent_id)
+        trades = await self.store.get_trades(phase="paper", limit=10_000)
+        snapshots = await self.store.get_equity_snapshots()
         state, metrics = self.risk_engine.compute_eligibility(
             trades,
             snapshots,
@@ -367,7 +361,7 @@ class PaperLoop:
         )
         old_state = self.eval_state["state"]
         if state != old_state:
-            await self.store.update_evaluation_state(self.agent_id, state=state)
+            await self.store.update_evaluation_state(state=state)
             self.eval_state["state"] = state
             await self._journal(self.journal.status(old_state, state))
             self.events.publish(
@@ -389,7 +383,7 @@ class PaperLoop:
 
         Positions and cash carry over; only the config-derived inputs are swapped.
         """
-        agent = await self.store.get_agent(self.agent_id)
+        agent = await self.store.get_agent(SEED_AGENT_ID)
         if agent is None or agent.active_config_version_id is None:
             return
         config = await self.store.get_config_version(agent.active_config_version_id)

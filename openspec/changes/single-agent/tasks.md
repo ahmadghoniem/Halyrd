@@ -13,10 +13,10 @@ Build group by group. A task is done only when its named acceptance check passes
 
 ## 2. Loop + app wiring
 
-- [ ] 2.1 In `loop.py`, remove the `agent_id` constructor arg/field and pass-through to store calls.
-- [ ] 2.2 In `main.py`, update the lifespan + `PaperLoop` construction to not pass `agent_id`; keep seeding the single agent and reloading the active config.
-- [ ] 2.3 Update `tests/test_loop.py` to construct `PaperLoop` without `agent_id`.
-- [ ] 2.4 **Acceptance:** `uv run pytest tests/test_loop.py -q` green.
+- [x] 2.1 In `loop.py`, remove the `agent_id` constructor arg/field and pass-through to store calls.
+- [x] 2.2 In `main.py`, update the lifespan + `PaperLoop` construction to not pass `agent_id`; keep seeding the single agent and reloading the active config.
+- [x] 2.3 Update `tests/test_loop.py` to construct `PaperLoop` without `agent_id`.
+- [x] 2.4 **Acceptance:** `uv run pytest tests/test_loop.py -q` green.
 
 ## 3. Flatten the REST + WS surface
 
