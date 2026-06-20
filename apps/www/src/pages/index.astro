@@ -1,0 +1,629 @@
+---
+const title = "Halyrd — Earn the right to trade"
+---
+
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content="A self-custodial AI trading agent that proves itself on paper before trading real funds. Risk limits enforced at the signing layer, not in the prompt." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg-primary: #0a0a0b;
+      --bg-card: #111113;
+      --bg-card-hover: #18181b;
+      --border: #1e1e22;
+      --border-accent: #2a2a30;
+      --text-primary: #e4e4e7;
+      --text-secondary: #8b8b94;
+      --text-muted: #55555e;
+      --accent-green: #22c55e;
+      --accent-green-dim: rgba(34, 197, 94, 0.12);
+      --accent-amber: #f59e0b;
+      --accent-amber-dim: rgba(245, 158, 11, 0.12);
+      --accent-red: #ef4444;
+      --accent-red-dim: rgba(239, 68, 68, 0.10);
+      --accent-blue: #3b82f6;
+      --accent-blue-dim: rgba(59, 130, 246, 0.10);
+      --font-body: 'Inter', -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ── Nav ── */
+    nav {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: rgba(10, 10, 11, 0.85);
+      backdrop-filter: blur(12px);
+      z-index: 10;
+    }
+
+    nav .container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .logo span {
+      color: var(--text-muted);
+      font-weight: 400;
+      font-size: 13px;
+      margin-left: 10px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 28px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 14px;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--text-primary); }
+
+    /* ── Hero ── */
+    .hero {
+      padding: 100px 0 80px;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 100px;
+      background: var(--accent-green-dim);
+      border: 1px solid rgba(34, 197, 94, 0.2);
+      color: var(--accent-green);
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 32px;
+    }
+
+    .badge::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-green);
+    }
+
+    h1 {
+      font-size: clamp(36px, 5vw, 56px);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: 24px;
+      color: var(--text-primary);
+    }
+
+    h1 em {
+      font-style: normal;
+      color: var(--accent-green);
+    }
+
+    .hero-sub {
+      font-size: 18px;
+      color: var(--text-secondary);
+      max-width: 560px;
+      margin: 0 auto 40px;
+      line-height: 1.7;
+    }
+
+    .hero-cta {
+      display: inline-flex;
+      gap: 12px;
+    }
+
+    .btn {
+      padding: 12px 28px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: all 0.2s;
+      cursor: pointer;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--accent-green);
+      color: #0a0a0b;
+    }
+
+    .btn-primary:hover {
+      background: #16a34a;
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border-accent);
+    }
+
+    .btn-outline:hover {
+      background: var(--bg-card);
+      border-color: var(--text-muted);
+    }
+
+    /* ── Terminal preview ── */
+    .terminal {
+      max-width: 620px;
+      margin: 60px auto 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      text-align: left;
+    }
+
+    .terminal-bar {
+      padding: 12px 16px;
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .terminal-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--border-accent);
+    }
+
+    .terminal-body {
+      padding: 20px 24px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.8;
+      color: var(--text-secondary);
+    }
+
+    .terminal-body .green { color: var(--accent-green); }
+    .terminal-body .amber { color: var(--accent-amber); }
+    .terminal-body .red { color: var(--accent-red); }
+    .terminal-body .muted { color: var(--text-muted); }
+
+    /* ── How it works ── */
+    .section {
+      padding: 80px 0;
+    }
+
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    h2 {
+      font-size: 32px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+
+    .section-desc {
+      color: var(--text-secondary);
+      font-size: 16px;
+      max-width: 540px;
+      margin-bottom: 48px;
+      line-height: 1.7;
+    }
+
+    /* ── Flow steps ── */
+    .flow {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2px;
+      background: var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .flow-step {
+      background: var(--bg-card);
+      padding: 28px 32px;
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 20px;
+      align-items: start;
+      transition: background 0.2s;
+    }
+
+    .flow-step:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .flow-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .flow-step:nth-child(1) .flow-icon { background: var(--accent-blue-dim); color: var(--accent-blue); }
+    .flow-step:nth-child(2) .flow-icon { background: var(--accent-amber-dim); color: var(--accent-amber); }
+    .flow-step:nth-child(3) .flow-icon { background: var(--accent-green-dim); color: var(--accent-green); }
+    .flow-step:nth-child(4) .flow-icon { background: var(--accent-red-dim); color: var(--accent-red); }
+
+    .flow-title {
+      font-size: 16px;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .flow-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* ── Two layer risk ── */
+    .risk-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      background: var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .risk-card {
+      background: var(--bg-card);
+      padding: 32px;
+    }
+
+    .risk-card h3 {
+      font-size: 16px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .risk-card .subtitle {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 20px;
+    }
+
+    .risk-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .risk-list li {
+      font-size: 14px;
+      color: var(--text-secondary);
+      padding-left: 20px;
+      position: relative;
+      line-height: 1.5;
+    }
+
+    .risk-list li::before {
+      content: "→";
+      position: absolute;
+      left: 0;
+      color: var(--text-muted);
+    }
+
+    /* ── Stack ── */
+    .stack-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      background: var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .stack-item {
+      background: var(--bg-card);
+      padding: 28px;
+      text-align: center;
+    }
+
+    .stack-item h3 {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .stack-item p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* ── CTA ── */
+    .cta-section {
+      padding: 80px 0 100px;
+      text-align: center;
+    }
+
+    .cta-section h2 {
+      margin-bottom: 12px;
+    }
+
+    .cta-section p {
+      color: var(--text-secondary);
+      margin-bottom: 32px;
+    }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0;
+    }
+
+    footer .container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    footer p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    footer a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 13px;
+    }
+
+    footer a:hover { color: var(--text-primary); }
+
+    .footer-links {
+      display: flex;
+      gap: 24px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      .risk-grid { grid-template-columns: 1fr; }
+      .stack-grid { grid-template-columns: 1fr; }
+      .hero-cta { flex-direction: column; align-items: center; }
+      .nav-links { display: none; }
+      footer .container { flex-direction: column; gap: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="container">
+      <a href="/" class="logo">halyrd <span>.xyz</span></a>
+      <ul class="nav-links">
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#risk">Risk model</a></li>
+        <li><a href="#stack">Stack</a></li>
+        <li><a href="https://github.com/ahmadghoniem/Halyrd" target="_blank">GitHub</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="container">
+      <div class="badge">BNB Hack: AI Trading Agent Edition</div>
+      <h1>Trade only after you <em>earn</em> it.</h1>
+      <p class="hero-sub">
+        A self-custodial AI agent that forward-tests against live markets.
+        It only graduates to real funds after proving it can manage risk —
+        hard limits enforced at the signing layer, not in the prompt.
+      </p>
+      <div class="hero-cta">
+        <a href="https://github.com/ahmadghoniem/Halyrd" class="btn btn-primary" target="_blank">View source</a>
+        <a href="#how" class="btn btn-outline">See how it works</a>
+      </div>
+
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="terminal-dot"></div>
+          <div class="terminal-dot"></div>
+          <div class="terminal-dot"></div>
+        </div>
+        <div class="terminal-body">
+          <div><span class="muted">09:00</span> <span class="green">SEE</span>  Fear & Greed 22 · CAKE -4.8% · no adverse news</div>
+          <div><span class="muted">09:01</span> <span class="green">THINK</span> Mean reversion signal — buy $18 CAKE</div>
+          <div><span class="muted">09:01</span> <span class="green">CHECK</span> Risk Engine: drawdown 6% — within limits ✓</div>
+          <div><span class="muted">09:01</span> <span class="green">CHECK</span> TWAK: token on allowlist, size under cap ✓</div>
+          <div><span class="muted">09:02</span> <span class="green">ACT</span>   Signed locally · tx sent to BSC mainnet</div>
+          <div><span class="muted">11:30</span> <span class="amber">SELL</span>  CAKE +3.2% — reverted to mean, taking profit</div>
+          <div><span class="muted">14:00</span> <span class="red">SKIP</span>  Edge 0.3% &lt; 3× cost 0.5% — not worth the trade</div>
+          <div><span class="muted">14:00</span> <span class="muted">···</span>  Sitting in stables. Waiting for the next signal.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="container">
+      <p class="section-label">How it works</p>
+      <h2>Describe a strategy. Prove it. Trade it.</h2>
+      <p class="section-desc">
+        Halyrd replaces gut-feel with evidence. Describe your trading idea in plain
+        English, watch it backtest, then let it forward-test on live data.
+        Only promote to real capital when the track record says it's ready.
+      </p>
+
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-icon">1</div>
+          <div>
+            <p class="flow-title">Describe your strategy</p>
+            <p class="flow-desc">Tell the AI what you want to trade in plain language. It generates a backtestable strategy spec from your idea — no code needed.</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-icon">2</div>
+          <div>
+            <p class="flow-title">Backtest and improve</p>
+            <p class="flow-desc">Run your strategy against historical data. The AI reads the results, names the flaws, and suggests improvements. Iterate until the numbers make sense.</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-icon">3</div>
+          <div>
+            <p class="flow-title">Forward-test on live markets</p>
+            <p class="flow-desc">Deploy as a paper-trading agent against real market data. Same code, same rules, simulated execution. Build a real track record without risking capital.</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-icon">4</div>
+          <div>
+            <p class="flow-title">Promote to live — or don't</p>
+            <p class="flow-desc">When the evaluation criteria are met, you decide. Flip to live and TWAK signs real transactions on BSC. Breach a limit? The agent demotes itself back to paper automatically.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="risk">
+    <div class="container">
+      <p class="section-label">Defense in depth</p>
+      <h2>Two layers of protection, independent by design.</h2>
+      <p class="section-desc">
+        The Risk Engine decides what's smart. TWAK decides what's possible.
+        A bug in one can't compromise the other. A hallucinating LLM can't
+        cross either line.
+      </p>
+
+      <div class="risk-grid">
+        <div class="risk-card">
+          <h3>Risk Engine</h3>
+          <p class="subtitle">Policy layer — "should we?"</p>
+          <ul class="risk-list">
+            <li>Max drawdown ceiling — breach demotes to paper</li>
+            <li>Daily drawdown leash — locks live until next UTC day</li>
+            <li>Losing streak circuit breaker — stand aside, reassess</li>
+            <li>Fee filter — skip trades where cost exceeds edge</li>
+            <li>Profitability criterion — positive expectancy gate</li>
+          </ul>
+        </div>
+        <div class="risk-card">
+          <h3>TWAK guardrails</h3>
+          <p class="subtitle">Physics layer — "can we?"</p>
+          <ul class="risk-list">
+            <li>Token allowlist — only approved assets</li>
+            <li>Per-trade and daily volume caps</li>
+            <li>Slippage protection on every swap</li>
+            <li>Local signing — keys never leave the machine</li>
+            <li>Kill switch — revoke session, agent can't sign</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="stack">
+    <div class="container">
+      <p class="section-label">Built with</p>
+      <h2>The BNB Hack stack, end to end.</h2>
+      <p class="section-desc">
+        CMC sees the market. The agent thinks. TWAK acts. BSC records.
+        Every tool has exactly one job.
+      </p>
+
+      <div class="stack-grid">
+        <div class="stack-item">
+          <h3>CMC Agent Hub</h3>
+          <p>Market data, sentiment, Fear & Greed via MCP</p>
+        </div>
+        <div class="stack-item">
+          <h3>Trust Wallet Agent Kit</h3>
+          <p>Self-custody signing, guardrails, x402</p>
+        </div>
+        <div class="stack-item">
+          <h3>BNB Chain</h3>
+          <p>BSC mainnet execution, ERC-8004 identity</p>
+        </div>
+        <div class="stack-item">
+          <h3>PancakeSwap</h3>
+          <p>Spot swaps via verified v3 quotes</p>
+        </div>
+        <div class="stack-item">
+          <h3>Claude AI</h3>
+          <p>Strategy authoring, journal reasoning</p>
+        </div>
+        <div class="stack-item">
+          <h3>Python + FastAPI</h3>
+          <p>Agent loop, risk engine, backtest</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-section">
+    <div class="container">
+      <h2>Open source. On-chain proof.</h2>
+      <p>Every trade, every skip, every decision — journaled and verifiable.</p>
+      <div class="hero-cta">
+        <a href="https://github.com/ahmadghoniem/Halyrd" class="btn btn-primary" target="_blank">GitHub</a>
+        <a href="https://dorahacks.io" class="btn btn-outline" target="_blank">DoraHacks</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <p>halyrd.xyz — BNB Hack: AI Trading Agent Edition 2026</p>
+      <div class="footer-links">
+        <a href="https://github.com/ahmadghoniem/Halyrd" target="_blank">GitHub</a>
+        <a href="https://t.me/+MhiOLT0YUnlmNWFk" target="_blank">Telegram</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
