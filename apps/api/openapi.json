@@ -1,0 +1,1044 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Halyrd API",
+    "version": "0.0.0"
+  },
+  "paths": {
+    "/agents/current": {
+      "get": {
+        "summary": "Get Current Agent",
+        "operationId": "get_current_agent_agents_current_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/current/equity": {
+      "get": {
+        "summary": "Get Equity",
+        "operationId": "get_equity_agents_current_equity_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "raw",
+              "title": "Interval"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EquitySnapshotOut"
+                  },
+                  "title": "Response Get Equity Agents Current Equity Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/current/trades": {
+      "get": {
+        "summary": "Get Trades",
+        "operationId": "get_trades_agents_current_trades_get",
+        "parameters": [
+          {
+            "name": "phase",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Phase"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TradeOut"
+                  },
+                  "title": "Response Get Trades Agents Current Trades Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/current/journal": {
+      "get": {
+        "summary": "Get Journal",
+        "operationId": "get_journal_agents_current_journal_get",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/current/evaluation": {
+      "get": {
+        "summary": "Get Evaluation",
+        "operationId": "get_evaluation_agents_current_evaluation_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/current/risk/objectives": {
+      "get": {
+        "summary": "Get Risk Objectives",
+        "operationId": "get_risk_objectives_agents_current_risk_objectives_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ObjectiveOut"
+                  },
+                  "type": "array",
+                  "title": "Response Get Risk Objectives Agents Current Risk Objectives Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/current/risk/blocks": {
+      "get": {
+        "summary": "Get Risk Blocks",
+        "operationId": "get_risk_blocks_agents_current_risk_blocks_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1000,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RiskBlockOut"
+                  },
+                  "title": "Response Get Risk Blocks Agents Current Risk Blocks Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/current/watchlist/candidates": {
+      "get": {
+        "summary": "Get Watchlist Candidates",
+        "operationId": "get_watchlist_candidates_agents_current_watchlist_candidates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchlistCandidatesOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/current/watchlist": {
+      "put": {
+        "summary": "Put Watchlist",
+        "operationId": "put_watchlist_agents_current_watchlist_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchlistCommit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Put Watchlist Agents Current Watchlist Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agents/current/config/versions": {
+      "get": {
+        "summary": "Get Config Versions",
+        "operationId": "get_config_versions_agents_current_config_versions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConfigVersionOut"
+                  },
+                  "type": "array",
+                  "title": "Response Get Config Versions Agents Current Config Versions Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AgentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "phase": {
+            "type": "string",
+            "title": "Phase"
+          },
+          "market_mode": {
+            "type": "string",
+            "title": "Market Mode"
+          },
+          "last_heartbeat": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Heartbeat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "phase",
+          "market_mode"
+        ],
+        "title": "AgentOut"
+      },
+      "ConfigVersionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "params_summary": {
+            "type": "string",
+            "title": "Params Summary"
+          },
+          "run_period": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Run Period"
+          },
+          "outcome": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "params_summary",
+          "run_period",
+          "outcome"
+        ],
+        "title": "ConfigVersionOut"
+      },
+      "EquitySnapshotOut": {
+        "properties": {
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "equity": {
+            "type": "number",
+            "title": "Equity"
+          },
+          "phase": {
+            "type": "string",
+            "title": "Phase"
+          },
+          "dd_from_peak": {
+            "type": "number",
+            "title": "Dd From Peak"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ts",
+          "equity",
+          "phase",
+          "dd_from_peak"
+        ],
+        "title": "EquitySnapshotOut"
+      },
+      "EvaluationOut": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "objectives": {
+            "items": {
+              "$ref": "#/components/schemas/ObjectiveOut"
+            },
+            "type": "array",
+            "title": "Objectives"
+          },
+          "window_days_elapsed": {
+            "type": "integer",
+            "title": "Window Days Elapsed"
+          },
+          "trade_floor": {
+            "type": "integer",
+            "title": "Trade Floor"
+          },
+          "eligible": {
+            "type": "boolean",
+            "title": "Eligible"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/Metrics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "objectives",
+          "window_days_elapsed",
+          "trade_floor",
+          "eligible",
+          "metrics"
+        ],
+        "title": "EvaluationOut"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "InSampleOosMetrics": {
+        "properties": {
+          "net_return_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Return Pct"
+          },
+          "max_drawdown_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Drawdown Pct"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          }
+        },
+        "type": "object",
+        "title": "InSampleOosMetrics",
+        "description": "Subset used for in-sample / out-of-sample split."
+      },
+      "JournalEntry": {
+        "properties": {
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "executed",
+              "skipped",
+              "risk_veto",
+              "quote_skip",
+              "status"
+            ],
+            "title": "Type"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ts",
+          "type",
+          "tags",
+          "body"
+        ],
+        "title": "JournalEntry",
+        "description": "Explain-every-action journal line."
+      },
+      "JournalPage": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/JournalEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "title": "JournalPage"
+      },
+      "Metrics": {
+        "properties": {
+          "net_return_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Return Pct"
+          },
+          "max_drawdown_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Drawdown Pct"
+          },
+          "expectancy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expectancy"
+          },
+          "trades_per_day": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trades Per Day"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          },
+          "ratio_avg_win_loss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio Avg Win Loss"
+          },
+          "in_sample": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InSampleOosMetrics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "out_of_sample": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InSampleOosMetrics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "regime_split": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegimeSplit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "Metrics",
+        "description": "Canonical metrics shape \u2014 one yardstick for backtest and live KPI strip."
+      },
+      "ObjectiveOut": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "title": "Rule"
+          },
+          "current": {
+            "type": "number",
+            "title": "Current"
+          },
+          "limit": {
+            "type": "number",
+            "title": "Limit"
+          },
+          "headroom_pct": {
+            "type": "number",
+            "title": "Headroom Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "current",
+          "limit",
+          "headroom_pct"
+        ],
+        "title": "ObjectiveOut"
+      },
+      "RegimeSplit": {
+        "properties": {
+          "trending": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InSampleOosMetrics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ranging": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InSampleOosMetrics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "RegimeSplit",
+        "description": "Placeholder for regime-conditional performance."
+      },
+      "RiskBlockOut": {
+        "properties": {
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "layer": {
+            "type": "string",
+            "title": "Layer"
+          },
+          "rule": {
+            "type": "string",
+            "title": "Rule"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "order_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Ref"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ts",
+          "layer",
+          "rule",
+          "reason"
+        ],
+        "title": "RiskBlockOut"
+      },
+      "TradeOut": {
+        "properties": {
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "pair": {
+            "type": "string",
+            "title": "Pair"
+          },
+          "side": {
+            "type": "string",
+            "title": "Side"
+          },
+          "size": {
+            "type": "number",
+            "title": "Size"
+          },
+          "entry": {
+            "type": "number",
+            "title": "Entry"
+          },
+          "exit": {
+            "type": "number",
+            "title": "Exit"
+          },
+          "pnl": {
+            "type": "number",
+            "title": "Pnl"
+          },
+          "fees": {
+            "type": "number",
+            "title": "Fees"
+          },
+          "hold_s": {
+            "type": "integer",
+            "title": "Hold S"
+          },
+          "risk_pct": {
+            "type": "number",
+            "title": "Risk Pct"
+          },
+          "phase": {
+            "type": "string",
+            "title": "Phase"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ts",
+          "pair",
+          "side",
+          "size",
+          "entry",
+          "exit",
+          "pnl",
+          "fees",
+          "hold_s",
+          "risk_pct",
+          "phase"
+        ],
+        "title": "TradeOut"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WatchlistCandidatesOut": {
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/WatchlistEntry"
+            },
+            "type": "array",
+            "title": "Candidates"
+          },
+          "presets": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Presets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "candidates",
+          "presets"
+        ],
+        "title": "WatchlistCandidatesOut"
+      },
+      "WatchlistCommit": {
+        "properties": {
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 3,
+            "title": "Symbols"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbols"
+        ],
+        "title": "WatchlistCommit"
+      },
+      "WatchlistEntry": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "fee_bps": {
+            "type": "number",
+            "title": "Fee Bps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "fee_bps"
+        ],
+        "title": "WatchlistEntry",
+        "description": "One selected token with its resolved fee tier."
+      }
+    }
+  }
+}

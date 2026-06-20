@@ -83,7 +83,16 @@ class Executor(Protocol):
 **PaperExecutor fill model** (pessimistic, on the verified quote — never CMC mid):
 
 ```
+# Order shape (spot):
+#   buy:  { symbol, side: "buy",  notional_usd }  → Fill.size = base tokens received
+#   sell: { symbol, side: "sell", size }           → Fill.size = base tokens sold
+#
+# Fill.size is always base-token quantity; portfolio positions are token-denominated.
+# When a quote was already verified for the fee filter, pass it into execute()
+# to avoid a second fetch (required for live/2b quote parity).
+
 fill_price = verified.exec_price × (1 + slippage_bps/1e4)   # buy: higher; sell: lower
+notional   = Fill.size × fill_price                          # USD value of the fill
 fill_cost  = notional × (verified.fee_bps/1e4) + verified.gas_usd
 # price_impact_bps is already baked into exec_price by the quote source at this size
 ```
@@ -196,36 +205,40 @@ THEN user explicitly reviews results and confirms spawn
 
 ### Decisions
 
-- 🔵 **Canonical path `/agents/{id}/…` everywhere**, single agent aliased `/agents/current`. Plural-from-day-one so the fleet (🟡) never forces a breaking path change.
+- 🔵 **Canonical path `/agents/current/…` for the Spine.** Fleet-ready `/agents/{id}/…` paths are reserved; `{id}` lookup is deferred until multi-agent (🟡). Plural-from-day-one so the fleet never forces a breaking path change.
 - 🔵 **Push for live, REST for load + history + actions.** WebSocket carries everything that streams; REST seeds initial state and handles mutations.
 - 🔵 **WS auth:** open on localhost (single user, single machine) — no token. Revisit if ever served off-host.
+- 🔵 **Metrics live inside `/evaluation`.** There is no standalone `/metrics` endpoint; the canonical `Metrics` shape is a field on `GET /agents/current/evaluation`. In PAPER mode in-sample/OOS and regime split serialize `null`.
 
 ### REST (🔵 = build now · 🟡 = roadmap)
 
 ```
-GET    /agents                      → Agent[]                                   🔵 (length 1)
-GET    /agents/{id}                 → Agent{ id, name, status, phase, market_mode, last_heartbeat }   🔵
-GET    /agents/{id}/equity          ?from&to&interval → EquitySnapshot[]{ ts, equity, phase, dd_from_peak }  🔵
-GET    /agents/{id}/trades          ?phase=paper|live|all → Trade[]{ ts, pair, side, size, entry, exit, pnl, fees, hold_s, risk_pct, phase }  🔵
-GET    /agents/{id}/journal         ?cursor&limit → { entries[]{ ts, type, tags[], body }, next_cursor }   🔵
-GET    /agents/{id}/evaluation      → { state, objectives[], window_days_elapsed, trade_floor, eligible }  🔵
-GET    /agents/{id}/risk/objectives → Objective[]{ rule, current, limit, headroom_pct }   🔵
-GET    /agents/{id}/risk/blocks     → Block[]{ ts, layer: policy|physics, rule, reason, order_ref }  🔵
-GET    /agents/{id}/watchlist/candidates → ranked candidates + recommended presets   🔵
-PUT    /agents/{id}/watchlist       commit selection → new ConfigVersion         🔵
-GET    /agents/{id}/config/versions → ConfigVersion[]{ id, parent_id, params_summary, run_period, outcome }  🔵 (read)
-POST   /agents/{id}/promote         {force?} → { status:"LIVE", first_tx_hash } | 409 NOT_ELIGIBLE   🔵 (live week)
-POST   /agents/{id}/demote          → { status:"PAPER" }                         🔵
-POST   /agents/{id}/kill-switch     {confirm} → { twak_session:"revoked" }       🔵 (live safety)
-PATCH  /agents/{id}/config          {evaluation_config_patch} → new ConfigVersion  🔵
-GET    /agents/{id}/identity        → { erc8004_token_id, profile_uri, bscscan_url }  🟡
-POST   /agents                      {strategy_config, evaluation_config} → Agent  🟡 (spawn)
+GET    /agents/current              → Agent{ id, name, status, phase, market_mode, last_heartbeat }   🔵
+GET    /agents/current/equity       ?from&to&interval → EquitySnapshot[]{ ts, equity, phase, dd_from_peak }  🔵
+GET    /agents/current/trades       ?phase=paper|live|all → Trade[]{ ts, pair, side, size, entry, exit, pnl, fees, hold_s, risk_pct, phase }  🔵
+GET    /agents/current/journal      ?cursor&limit → { entries[]{ ts, type, tags[], body }, next_cursor }   🔵
+GET    /agents/current/evaluation   → { state, objectives[], window_days_elapsed, trade_floor, eligible, metrics: Metrics }  🔵
+  Metrics = { net_return_pct, max_drawdown_pct, expectancy, trades_per_day, win_rate, ratio_avg_win_loss,
+              in_sample: {...}|null, out_of_sample: {...}|null, regime_split: {...}|null }
+GET    /agents/current/risk/objectives → Objective[]{ rule, current, limit, headroom_pct }   🔵
+GET    /agents/current/risk/blocks  → Block[]{ ts, layer: policy|physics, rule, reason, order_ref }  🔵
+GET    /agents/current/watchlist/candidates → ranked candidates + recommended presets (count-based: Top 3/4/5)   🔵
+PUT    /agents/current/watchlist    commit selection → new ConfigVersion         🔵
+GET    /agents/current/config/versions → ConfigVersion[]{ id, parent_id, params_summary, run_period, outcome }  🔵 (read)
+GET    /agents/current/identity     → { erc8004_token_id, profile_uri, bscscan_url }  🟡 (Change #2a)
+PATCH  /agents/current/config       {evaluation_config_patch} → new ConfigVersion  🟡 (Change #3)
+POST   /agents/current/promote      {force?} → { status:"LIVE", first_tx_hash } | 409 NOT_ELIGIBLE   🟡 (Change #2b)
+POST   /agents/current/demote       → { status:"PAPER" }                         🟡 (Change #2b)
+POST   /agents/current/kill-switch  {confirm} → { twak_session:"revoked" }       🟡 (Change #2b)
+POST   /agents                      {strategy_config, evaluation_config} → Agent  🟡 (fleet)
 POST   /backtests                   {strategy_spec} → { backtest_id }            🟡
 GET    /backtests/{id}              → { status, metrics, passed_gate }           🟡
 GET    /indicators                  → Indicator[]                                🟡
 ```
 
-### WebSocket `/ws/agents/{id}`
+### WebSocket `/ws/agents/current`
+
+In the Spine the client subscribes to `/ws/agents/current`; `{id}` routing is deferred with the fleet.
 
 | Event | Payload | Tier |
 |---|---|---|
@@ -233,10 +246,10 @@ GET    /indicators                  → Indicator[]                             
 | `trade` | `ts, pair, side, size, price, pnl, fees, phase, journal_ref` | 🔵 |
 | `journal_entry` | `ts, type, tags[], body` | 🔵 |
 | `risk_veto` | `ts, rule, reason, order_ref` (policy layer) | 🔵 |
-| `status_change` | `ts, from, to` | 🔵 |
-| `twak_block` | `ts, rule, reason, order_ref` (physics layer) | 🔵 (live week) |
-| `promotion` / `demotion` | `ts, first_tx_hash` / `ts, rule, scope, relock_until?` | 🔵 (live week) |
-| `quote_rejected` | `ts, pair, reason: divergence|stale|liquidity, detail` | 🔵 |
+| `status_change` | `ts, from, to` | 🔵 (PAPER ↔ ELIGIBLE/Evaluating in this slice) |
+| `twak_block` | `ts, rule, reason, order_ref` (physics layer) | 🟡 (Change #2b) |
+| `promotion` / `demotion` | `ts, first_tx_hash` / `ts, rule, scope, relock_until?` | 🟡 (Change #2b) |
+| `quote_rejected` | `ts, pair, reason: divergence|stale|liquidity, detail` | 🟡 (Change #2b — journaled in Spine but not pushed) |
 
 ### Error codes
 

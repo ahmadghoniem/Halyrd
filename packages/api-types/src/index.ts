@@ -1,9 +1,16 @@
-// Placeholder — replaced by OpenAPI codegen from apps/api schema (D17).
-export type AgentStatus = "PAPER" | "ELIGIBLE" | "LIVE" | "DEMOTED";
+// Auto-generated from apps/api/openapi.json — see packages/api-types/package.json.
+export * from "./schema.js";
 
-export type EquitySnapshot = {
-  ts: string;
-  equity: number;
-  phase: "paper" | "live";
-  dd_from_peak: number;
-};
+// Convenience aliases for the dashboard contract.
+export type AgentOut = components["schemas"]["AgentOut"];
+export type EquitySnapshotOut = components["schemas"]["EquitySnapshotOut"];
+export type TradeOut = components["schemas"]["TradeOut"];
+export type JournalPage = components["schemas"]["JournalPage"];
+export type EvaluationOut = components["schemas"]["EvaluationOut"];
+export type ObjectiveOut = components["schemas"]["ObjectiveOut"];
+export type RiskBlockOut = components["schemas"]["RiskBlockOut"];
+export type WatchlistCandidatesOut = components["schemas"]["WatchlistCandidatesOut"];
+export type ConfigVersionOut = components["schemas"]["ConfigVersionOut"];
+export type Metrics = components["schemas"]["Metrics"];
+
+import type { components } from "./schema.js";

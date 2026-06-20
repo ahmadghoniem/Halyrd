@@ -42,8 +42,23 @@ A new agent created without a custom config MUST carry a versioned EvaluationCon
 - **THEN** its EvaluationConfig has the values above (`max_drawdown_pct=30`) and `market_mode=spot`
 
 ### Requirement: Eligibility signal
-The Risk Engine MUST compute an eligibility signal: ELIGIBLE when, over the evaluation window, there is positive expectancy after fees, at least `trade_floor` closed trades, and no max-drawdown breach; otherwise the state stays "Evaluating" and the window extends if the trade floor is unmet (D4). Eligibility is a signal only — it MUST NOT trigger any automatic action.
+The Risk Engine MUST compute an eligibility signal: ELIGIBLE when, over the evaluation window, there is positive expectancy after fees, at least `trade_floor` closed trades, and no max-drawdown breach; otherwise the state stays "Evaluating" and the window extends if the trade floor is unmet (D4). Eligibility is a signal only — it MUST NOT trigger any automatic action. `window_days_elapsed` MUST advance from `window_start` as whole UTC days elapse.
 
 #### Scenario: Trade floor not met
 - **WHEN** the window elapses with positive expectancy but closed trades below `trade_floor`
 - **THEN** the state remains "Evaluating" and the window extends
+
+#### Scenario: Window days advance
+- **GIVEN** an agent with `window_start` set 3 UTC days ago
+- **WHEN** eligibility is recomputed
+- **THEN** `window_days_elapsed` is 3
+
+### Requirement: Daily drawdown window
+Daily drawdown MUST be measured from the UTC-day peak equity, not the all-time peak. The daily peak MUST reset at UTC midnight; `last_reset_ts` MUST be persisted in `evaluation_state`.
+
+#### Scenario: Daily peak resets on UTC day rollover
+- **GIVEN** a PAPER agent whose equity peaked yesterday and dropped today
+- **WHEN** a new UTC day begins and the loop ticks
+- **THEN** `daily_peak_equity` resets to the current equity
+- **AND** `last_reset_ts` is updated
+- **AND** daily drawdown is measured from today's peak, not yesterday's

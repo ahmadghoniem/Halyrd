@@ -1,16 +1,16 @@
 # API
 
 ## Purpose
-REST and WebSocket contract between apps/api and apps/dashboard at fleet-ready /agents/{id}/ paths. Contract seed (D22): this is the full locked surface; per-slice changes implement subsets (the Spine serves equity/trades/journal + risk_veto; promote/demote/kill + twak_block/quote_rejected land in Change #2b). Full request/response shapes and error codes live in docs/API & DSL Reference §4 — do not duplicate them here.
+REST and WebSocket contract between apps/api and apps/dashboard. Contract seed (D22): this is the full locked surface; per-slice changes implement subsets. The Spine uses `/agents/current` as the canonical address for the single seeded agent; fleet-ready `/agents/{id}` routing is deferred. The Spine serves equity/trades/journal + risk_veto + metrics-in-evaluation + config_versions; promote/demote/kill + twak_block/quote_rejected + PATCH /config land in later changes. Full request/response shapes and error codes live in docs/API & DSL Reference §4 — do not duplicate them here.
 
 ## Requirements
 
-### Requirement: Fleet-ready resource paths
-All agent resources MUST use /agents/{id}/ with /agents/current aliasing the seeded hackathon agent.
+### Requirement: Single-agent canonical path
+All agent resources in the Spine MUST be addressed at `/agents/current`, resolving to the single seeded hackathon agent. Fleet-ready `/agents/{id}` routing is deferred.
 
-#### Scenario: Current agent alias
-- **WHEN** GET /agents/current is called with one seeded agent
-- **THEN** the response matches GET /agents/{seed_id}
+#### Scenario: Current agent resolves
+- **WHEN** GET /agents/current is called
+- **THEN** the response is the single seeded agent
 
 ### Requirement: Read endpoints
 The API MUST expose equity, trades, journal, evaluation, risk objectives, risk blocks, config versions, and identity per API and DSL Reference section 4.
@@ -30,8 +30,8 @@ The API MUST support promote, demote, and kill-switch via REST POST with confirm
 - **WHEN** POST /agents/current/kill-switch is called with valid confirm string
 - **THEN** twak_session is revoked
 
-### Requirement: WebSocket live stream
-WS /ws/agents/{id} MUST push snapshot, trade, journal_entry, risk_veto, twak_block, quote_rejected, promotion, demotion, and status_change.
+### Requirement: WebSocket live stream (Spine subset)
+WS /ws/agents/current MUST push snapshot, trade, journal_entry, risk_veto, and status_change. twak_block, quote_rejected, promotion, and demotion are deferred to later changes.
 
 #### Scenario: Snapshot push
 - **WHEN** an hourly equity snapshot is written and a client is subscribed

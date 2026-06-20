@@ -1,13 +1,19 @@
 ## ADDED Requirements
 
 ### Requirement: Paper scheduler loop
-The system SHALL run an asyncio scheduler loop (cron-style, 15–30 min cadence, on-demand tick in tests) that for each cycle pulls market data, generates a signal, applies the fee filter and Risk Engine, executes or skips via the Executor, snapshots equity, and writes a journal entry (Architecture §3.7). The cycle SHALL complete without crashing even when no trade executes.
+The system SHALL run an asyncio scheduler loop (cron-style, 15–30 min cadence, on-demand tick in tests) that for each cycle pulls market data, generates a signal, applies the fee filter and Risk Engine, executes or skips via the Executor, snapshots equity, and writes a journal entry (Architecture §3.7). The cycle SHALL complete without crashing even when no trade executes. Pre-trade risk veto MUST be evaluated once per tick (portfolio-level) before scanning entry candidates.
 
 #### Scenario: One complete paper cycle
 - **GIVEN** the agent is in PAPER mode with a seeded replay feed
 - **WHEN** the scheduler fires one cycle
 - **THEN** market data is pulled, `SignalEngine.generate()` is called, and fee + risk checks run in order
 - **AND** the cycle completes and writes a journal entry even if the result is a skip
+
+#### Scenario: Risk veto once per tick
+- **GIVEN** multiple BUY candidates in one tick and a portfolio-level risk veto active
+- **WHEN** the scheduler evaluates entries
+- **THEN** the veto is evaluated once before candidate scanning
+- **AND** only one `risk_veto` event is emitted for that tick
 
 ### Requirement: Pluggable SignalEngine stub
 The backend MUST be built against the `SignalEngine` protocol (`generate`, `should_exit` per API & DSL §3) with a `RandomSignalEngine` stub so the build does not wait on a profitable strategy (D19).
@@ -69,3 +75,29 @@ The LLM MUST NOT touch the money path; it MAY write journal prose only (D6). All
 #### Scenario: Trade proceeds without LLM
 - **WHEN** the journal LLM is unavailable and a valid signal passes the fee filter and Risk Engine
 - **THEN** the trade still executes or skips based on deterministic code only
+
+### Requirement: Journal entry WebSocket push
+Every persisted journal entry MUST also publish a `journal_entry` WebSocket event with payload `{ ts, type, tags[], body }` (API & DSL §WS).
+
+#### Scenario: Journal entry pushed live
+- **WHEN** the loop writes a journal entry (executed, skipped, risk_veto, quote_skip, or status)
+- **THEN** a `journal_entry` WebSocket event is pushed with the entry's fields
+- **AND** the entry is also persisted to SQLite
+
+### Requirement: Active config reload
+After `PUT …/watchlist` commits a new versioned config, the running loop MUST reload `watchlist`, `config_version_id`, and `RiskEngine` from the new active config. Open positions and cash MUST carry over unchanged.
+
+#### Scenario: Watchlist commit updates live loop
+- **GIVEN** a running paper loop with an open position
+- **WHEN** the user commits a new watchlist via `PUT …/watchlist`
+- **THEN** subsequent ticks use the new watchlist and config version for attribution
+- **AND** existing positions and cash are unchanged
+
+### Requirement: Position sizing budget
+While flat, the entry budget MUST be 90% of current equity expressed as USD notional (`notional_usd`). The loop MUST reject a buy if `notional + fill_cost` would exceed available cash.
+
+#### Scenario: Affordability guard
+- **GIVEN** a buy order with `notional_usd` and estimated fill cost
+- **WHEN** `notional + fill_cost > cash`
+- **THEN** the order is skipped and journaled
+- **AND** no fill is applied to the portfolio
