@@ -232,10 +232,9 @@ class RiskBlock(BaseModel):
 
 
 class ConfigVersion(BaseModel):
-    """One versioned parameter set for an agent."""
+    """One versioned parameter set for the agent."""
 
     id: str
-    agent_id: str
     parent_id: str | None = None
     created_at: datetime
     market_mode: MarketMode
