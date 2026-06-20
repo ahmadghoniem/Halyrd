@@ -52,3 +52,4 @@ htmlcov/
 # reference shelf — third-party docs, not redistributable; kept locally only
 docs/references/
 docs/Notes.md
+docs/DESIGN.md
