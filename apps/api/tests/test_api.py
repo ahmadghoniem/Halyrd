@@ -45,7 +45,6 @@ def client(tmp_path):
             (40, 10_000.0, 0.0),
         ]:
             await store.insert_equity_snapshot(
-                "halyrd-seed",
                 EquitySnapshot(
                     ts=ts + timedelta(minutes=minute),
                     equity=equity,
@@ -55,7 +54,6 @@ def client(tmp_path):
                 ),
             )
         await store.insert_trade(
-            "halyrd-seed",
             Trade(
                 ts=ts,
                 pair="CAKE/USDT",
@@ -71,7 +69,6 @@ def client(tmp_path):
             ),
         )
         await store.insert_journal_entry(
-            "halyrd-seed",
             JournalEntry(ts=ts, type="executed", tags=[Chip.EXECUTED.value], body="Bought CAKE"),
         )
 
@@ -91,21 +88,21 @@ def client(tmp_path):
 
 
 def test_api_equity_trades_journal(client: TestClient) -> None:
-    r = client.get("/agents/current")
+    r = client.get("/agent")
     assert r.status_code == 200
     assert r.json()["phase"] == "paper"
 
-    r = client.get("/agents/current/trades")
+    r = client.get("/trades")
     assert r.status_code == 200
     assert len(r.json()) == 1
 
-    r = client.get("/agents/current/journal")
+    r = client.get("/journal")
     assert r.status_code == 200
     assert len(r.json()["entries"]) == 1
 
 
 def test_equity_interval_downsamples_preserving_worst_dd(client: TestClient) -> None:
-    r = client.get("/agents/current/equity?interval=1h")
+    r = client.get("/equity?interval=1h")
     assert r.status_code == 200
     data = r.json()
     assert len(data) == 1
@@ -116,24 +113,24 @@ def test_equity_interval_downsamples_preserving_worst_dd(client: TestClient) -> 
 
 
 def test_watchlist_candidates_and_commit(client: TestClient) -> None:
-    r = client.get("/agents/current/watchlist/candidates")
+    r = client.get("/watchlist/candidates")
     assert r.status_code == 200
     data = r.json()
     assert len(data["candidates"]) >= 4
     assert any(p["name"] == "Top 4" for p in data["presets"])
 
-    r = client.put("/agents/current/watchlist", json={"symbols": ["CAKE", "BNB", "BTCB"]})
+    r = client.put("/watchlist", json={"symbols": ["CAKE", "BNB", "BTCB"]})
     assert r.status_code == 200
     assert "config_version_id" in r.json()
 
-    r = client.get("/agents/current/config/versions")
+    r = client.get("/config/versions")
     assert r.status_code == 200
     versions = r.json()
     assert len(versions) == 2
 
 
 def test_evaluation_includes_metrics(client: TestClient) -> None:
-    r = client.get("/agents/current/evaluation")
+    r = client.get("/evaluation")
     assert r.status_code == 200
     data = r.json()
     assert "metrics" in data
@@ -141,7 +138,7 @@ def test_evaluation_includes_metrics(client: TestClient) -> None:
 
 
 def test_config_versions_read(client: TestClient) -> None:
-    r = client.get("/agents/current/config/versions")
+    r = client.get("/config/versions")
     assert r.status_code == 200
     versions = r.json()
     assert len(versions) == 1
@@ -167,7 +164,7 @@ def test_ws_endpoint_delivers_journal_entry_frame(client: TestClient) -> None:
     import time
 
     events = client.app.state.events
-    with client.websocket_connect("/ws/agents/current") as ws:
+    with client.websocket_connect("/ws") as ws:
         # Give the handler a moment to subscribe before publishing.
         time.sleep(0.2)
         events.publish(

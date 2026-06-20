@@ -20,10 +20,10 @@ Build group by group. A task is done only when its named acceptance check passes
 
 ## 3. Flatten the REST + WS surface
 
-- [ ] 3.1 In `api.py`, change the router prefix from `/agents/current` to flat root; move the current-agent route to `GET /agent`; remove `get_agent_id()` and the `get_agent_id()` call sites.
-- [ ] 3.2 In `ws.py`, change the WebSocket route from `/ws/agents/current` to `/ws`.
-- [ ] 3.3 Update `tests/test_api.py` to the flat paths (`/agent`, `/equity`, `/trades`, `/journal`, `/evaluation`, `/risk/blocks`, `/watchlist/candidates`, `/watchlist`, `/config/versions`, `/ws`).
-- [ ] 3.4 **Acceptance:** `uv run pytest tests/test_api.py -q` green.
+- [x] 3.1 In `api.py`, change the router prefix from `/agents/current` to flat root; move the current-agent route to `GET /agent`; remove `get_agent_id()` and the `get_agent_id()` call sites.
+- [x] 3.2 In `ws.py`, change the WebSocket route from `/ws/agents/current` to `/ws`.
+- [x] 3.3 Update `tests/test_api.py` to the flat paths (`/agent`, `/equity`, `/trades`, `/journal`, `/evaluation`, `/risk/blocks`, `/watchlist/candidates`, `/watchlist`, `/config/versions`, `/ws`).
+- [x] 3.4 **Acceptance:** `uv run pytest tests/test_api.py -q` green.
 
 ## 4. Full suite + contract regen
 
