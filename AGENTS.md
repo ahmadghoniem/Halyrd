@@ -35,7 +35,7 @@ Work is planned as **one change per vertical slice**. OpenSpec is a **CLI** (`op
 ## Conventions
 - **No root `.env`** — each app owns `apps/<app>/.env`. Secrets never committed.
 - Import across packages by name (`@repo/ui`), never relative paths into another package.
-- Every DB table carries `agent_id` (fleet-shaped schema, single seeded agent for now).
+- Single-agent schema: an `agents` singleton row holds identity/status; the dependent tables (trades, equity_snapshots, journal, risk_blocks, evaluation_state, config_versions) carry no `agent_id`. Resources are addressed at flat root paths (`/agent`, `/trades`, …), not under an `/agents/{id}` prefix. Multi-agent fleet is parked post-hackathon (D10).
 - Line endings: LF (`.gitattributes` enforces it).
 - No marketing phrasing in docs/specs; keep it factual.
 

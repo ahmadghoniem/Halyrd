@@ -27,19 +27,19 @@ Build group by group. A task is done only when its named acceptance check passes
 
 ## 4. Full suite + contract regen
 
-- [ ] 4.1 Delete the stale local DB (`rm -f apps/api/halyrd.db`) so the next boot reseeds against the new schema.
-- [ ] 4.2 **Acceptance:** full `uv run pytest -q` green.
-- [ ] 4.3 Re-export the OpenAPI schema to `apps/api/openapi.json` (`uv run python -c "import json; from halyrd_api.main import app; print(json.dumps(app.openapi(), indent=2))" > openapi.json`); verify no `/agents`, `/agents/{id}`, or `/agents/current` path remains.
-- [ ] 4.4 Regenerate the typed bridge: `pnpm --filter @repo/api-types generate`; confirm `packages/api-types/src/schema.ts` reflects the flat paths.
+- [x] 4.1 Delete the stale local DB (`rm -f apps/api/halyrd.db`) so the next boot reseeds against the new schema.
+- [x] 4.2 **Acceptance:** full `uv run pytest -q` green. (31 passed)
+- [x] 4.3 Re-export the OpenAPI schema to `apps/api/openapi.json` (`uv run python -c "import json; from halyrd_api.main import app; print(json.dumps(app.openapi(), indent=2))" > openapi.json`); verify no `/agents`, `/agents/{id}`, or `/agents/current` path remains. (verified: 0 `/agents` paths)
+- [x] 4.4 Regenerate the typed bridge: `pnpm --filter @repo/api-types generate`; confirm `packages/api-types/src/schema.ts` reflects the flat paths.
 
 ## 5. Docs — drop the fleet framing
 
-- [ ] 5.1 `AGENTS.md`: replace the "Every DB table carries `agent_id` (fleet-shaped schema…)" line with the single-agent reality; fix any `/agents/current` mentions to the flat surface.
-- [ ] 5.2 `docs/Halyrd — Architecture.md` §4: remove the `POST /agents`, `GET /agents`, `GET /agents/{id}`, `PATCH /agents/{id}/config`, `WS /ws/agents/{id}` surface; restate addressing as flat single-agent; keep D10 (fleet) as the parked future without implying it shapes today's schema.
-- [ ] 5.3 `docs/API & DSL Reference.md` §2 (data model) + §4 (API surface): drop `agent_id` from the data model and re-point the API surface to flat paths.
-- [ ] 5.4 `docs/ROADMAP.md`: amend the "Built now" line that reads "fleet-shaped schema (`agent_id` everywhere…)" to the single-agent schema (`agents` singleton); leave the post-hackathon Fleet section intact.
+- [x] 5.1 `AGENTS.md`: replace the "Every DB table carries `agent_id` (fleet-shaped schema…)" line with the single-agent reality; fix any `/agents/current` mentions to the flat surface.
+- [x] 5.2 `docs/Halyrd — Architecture.md` §4: remove the `POST /agents`, `GET /agents`, `GET /agents/{id}`, `PATCH /agents/{id}/config`, `WS /ws/agents/{id}` surface; restate addressing as flat single-agent; keep D10 (fleet) as the parked future without implying it shapes today's schema.
+- [x] 5.3 `docs/API & DSL Reference.md` §2 (data model) + §4 (API surface): drop `agent_id` from the data model and re-point the API surface to flat paths.
+- [x] 5.4 `docs/ROADMAP.md`: amend the "Built now" line that reads "fleet-shaped schema (`agent_id` everywhere…)" to the single-agent schema (`agents` singleton); leave the post-hackathon Fleet section intact.
 
 ## 6. Validate + commit
 
-- [ ] 6.1 `openspec validate single-agent --strict` passes.
-- [ ] 6.2 Commit the change on a `single-agent` branch (not `main`), grouping by the green groups above.
+- [x] 6.1 `openspec validate single-agent --strict` passes.
+- [x] 6.2 Commit the change on a `single-agent` branch (not `main`), grouping by the green groups above.
