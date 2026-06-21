@@ -17,7 +17,7 @@
 
 ### Change #2a — Identity
 - ERC-8004 on-chain identity via the bnbagent SDK (BSC testnet)
-- `GET /agents/{id}/identity` — `erc8004_token_id`, `profile_uri`, bscscan / track-record URLs
+- `GET /agent/identity` — `erc8004_token_id`, `profile_uri`, bscscan / track-record URLs
 - on-chain agent registration
 
 ### Change #2b — Live execution
@@ -54,5 +54,5 @@
 ---
 
 ## Built now (for contrast)
-- **paper-loop:** headless paper agent · honest fills · real `risk_veto` · liquidity-ranked watchlist **+ picker** (kept in this slice) · fleet-shaped schema (`agent_id` everywhere, single seeded agent, `config_versions`).
+- **paper-loop:** headless paper agent · honest fills · real `risk_veto` · liquidity-ranked watchlist **+ picker** (kept in this slice) · single-agent schema (`agents` singleton, no per-table `agent_id`, `config_versions`). *(De-fleeted in the `single-agent` change.)*
 - **dashboard:** `/` equity curve + journal + KPI strip + PAPER badge + watchlist picker.

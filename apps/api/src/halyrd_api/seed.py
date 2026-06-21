@@ -51,7 +51,6 @@ async def seed_agent(
         )
 
     config_version = await store.create_config_version(
-        agent_id=agent_id,
         evaluation_config=evaluation_config,
         watchlist=watchlist,
         starting_balance=starting_balance,
@@ -59,6 +58,6 @@ async def seed_agent(
     )
 
     await store.set_active_config_version(agent_id, config_version.id)
-    await store.ensure_evaluation_state(agent_id, window_start=datetime.now(UTC))
+    await store.ensure_evaluation_state(window_start=datetime.now(UTC))
 
     return config_version.id

@@ -354,12 +354,12 @@ EvaluationConfig:
 
 ## §API Surface
 
-Canonical path `/agents/{id}/…` (single hackathon agent = the seeded id; `/agents/current` aliases it). Push (WS) for live data; REST for load, history, and actions. TS types generated from the OpenAPI schema, no runtime type-sharing (D17).
+Flat single-agent paths (the one hackathon agent is implicit — no `/agents/{id}` or `/agents/current` prefix). Push (WS) for live data; REST for load, history, and actions. TS types generated from the OpenAPI schema, no runtime type-sharing (D17). Multi-agent fleet routing is parked post-hackathon (D10).
 
 **Full request/response shapes, WS event payloads, and error codes live in [[API & DSL Reference]] §4 — the single source, not duplicated here.** Endpoint index for orientation:
 
-- **Agents:** `POST /agents` · `GET /agents` · `GET /agents/{id}` · `PATCH /agents/{id}/config`
-- **Read:** `…/evaluation` · `…/equity` · `…/trades` · `…/journal` · `…/risk/objectives` · `…/risk/blocks` · `…/config/versions` · `…/identity`
-- **Actions:** `POST …/promote` · `…/demote` · `…/kill-switch`
+- **Agent:** `GET /agent` (identity/status). `PATCH /config` deferred to Change #3; `POST /agents` (fleet spawn) is post-hackathon.
+- **Read:** `/evaluation` · `/equity` · `/trades` · `/journal` · `/risk/objectives` · `/risk/blocks` · `/config/versions` · `/agent/identity`
+- **Actions:** `POST /promote` · `/demote` · `/kill-switch`
 - **Research:** `GET /indicators` · `POST /backtests` · `GET /backtests/{id}`
-- **Live stream:** `WS /ws/agents/{id}`
+- **Live stream:** `WS /ws`

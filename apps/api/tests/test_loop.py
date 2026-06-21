@@ -52,11 +52,10 @@ async def _make_loop(
     risk = RiskEngine(config.evaluation_config)
     events = EventHub()
     journal = JournalWriter()
-    eval_state = await store.ensure_evaluation_state("loop-agent")
+    eval_state = await store.ensure_evaluation_state()
 
     return PaperLoop(
         store=store,
-        agent_id="loop-agent",
         config_version_id=config_id,
         watchlist=watchlist,
         starting_balance=config.starting_balance,
@@ -81,10 +80,10 @@ async def test_one_cycle_completes(store: Store) -> None:
 
     await loop.tick()
 
-    snapshots = await store.get_equity_snapshots("loop-agent")
+    snapshots = await store.get_equity_snapshots()
     assert len(snapshots) >= 1
 
-    entries, _ = await store.get_journal_entries("loop-agent")
+    entries, _ = await store.get_journal_entries()
     assert len(entries) >= 1
 
 
@@ -100,7 +99,7 @@ async def test_cycle_skip_and_journal_on_quote_fail(store: Store) -> None:
 
     await loop.tick()
 
-    entries, _ = await store.get_journal_entries("loop-agent")
+    entries, _ = await store.get_journal_entries()
     assert any("quote failed" in e.body for e in entries)
 
 

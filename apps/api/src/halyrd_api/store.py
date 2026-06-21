@@ -1,4 +1,4 @@
-"""SQLite persistence layer — fleet-shaped schema, single seeded agent for now."""
+"""SQLite persistence layer — single-agent schema; `agents` is a 1-row singleton."""
 
 from __future__ import annotations
 
@@ -43,7 +43,6 @@ MIGRATIONS = [
     """
     CREATE TABLE IF NOT EXISTS config_versions (
         id TEXT PRIMARY KEY,
-        agent_id TEXT NOT NULL,
         parent_id TEXT,
         market_mode TEXT NOT NULL,
         preset TEXT NOT NULL,
@@ -53,27 +52,24 @@ MIGRATIONS = [
         params_summary TEXT NOT NULL,
         run_period_json TEXT NOT NULL DEFAULT '{}',
         outcome_json TEXT NOT NULL DEFAULT '{}',
-        created_at TEXT NOT NULL DEFAULT (datetime('now')),
-        FOREIGN KEY (agent_id) REFERENCES agents(id)
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     """,
     """
     CREATE TABLE IF NOT EXISTS evaluation_state (
-        agent_id TEXT PRIMARY KEY,
+        id INTEGER PRIMARY KEY CHECK (id = 1),
         state TEXT NOT NULL DEFAULT 'Evaluating',
         window_start TEXT,
         window_days_elapsed INTEGER NOT NULL DEFAULT 0,
         trade_count INTEGER NOT NULL DEFAULT 0,
         consecutive_losses INTEGER NOT NULL DEFAULT 0,
         last_reset_ts TEXT,
-        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-        FOREIGN KEY (agent_id) REFERENCES agents(id)
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     """,
     """
     CREATE TABLE IF NOT EXISTS trades (
         id TEXT PRIMARY KEY,
-        agent_id TEXT NOT NULL,
         config_version_id TEXT,
         ts TEXT NOT NULL,
         pair TEXT NOT NULL,
@@ -87,44 +83,37 @@ MIGRATIONS = [
         risk_pct REAL NOT NULL,
         phase TEXT NOT NULL,
         journal_ref TEXT,
-        FOREIGN KEY (agent_id) REFERENCES agents(id),
         FOREIGN KEY (config_version_id) REFERENCES config_versions(id)
     );
     """,
     """
     CREATE TABLE IF NOT EXISTS equity_snapshots (
         id TEXT PRIMARY KEY,
-        agent_id TEXT NOT NULL,
         config_version_id TEXT,
         ts TEXT NOT NULL,
         equity REAL NOT NULL,
         phase TEXT NOT NULL,
         dd_from_peak REAL NOT NULL,
-        FOREIGN KEY (agent_id) REFERENCES agents(id),
         FOREIGN KEY (config_version_id) REFERENCES config_versions(id)
     );
     """,
     """
     CREATE TABLE IF NOT EXISTS journal (
         id TEXT PRIMARY KEY,
-        agent_id TEXT NOT NULL,
         ts TEXT NOT NULL,
         type TEXT NOT NULL,
         tags_json TEXT NOT NULL,
-        body TEXT NOT NULL,
-        FOREIGN KEY (agent_id) REFERENCES agents(id)
+        body TEXT NOT NULL
     );
     """,
     """
     CREATE TABLE IF NOT EXISTS risk_blocks (
         id TEXT PRIMARY KEY,
-        agent_id TEXT NOT NULL,
         ts TEXT NOT NULL,
         layer TEXT NOT NULL,
         rule TEXT NOT NULL,
         reason TEXT NOT NULL,
-        order_ref TEXT,
-        FOREIGN KEY (agent_id) REFERENCES agents(id)
+        order_ref TEXT
     );
     """,
 ]
@@ -247,7 +236,6 @@ class Store:
 
     async def create_config_version(
         self,
-        agent_id: str,
         evaluation_config: EvaluationConfig,
         watchlist: Watchlist,
         starting_balance: float,
@@ -261,13 +249,12 @@ class Store:
         await self._conn.execute(
             """
             INSERT INTO config_versions
-            (id, agent_id, parent_id, market_mode, preset, evaluation_config_json,
+            (id, parent_id, market_mode, preset, evaluation_config_json,
              watchlist_json, starting_balance, params_summary, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 config_id,
-                agent_id,
                 parent_id,
                 evaluation_config.market_mode,
                 evaluation_config.preset,
@@ -294,12 +281,11 @@ class Store:
             return None
         return _row_to_config_version(row)
 
-    async def get_config_versions(self, agent_id: str) -> list[ConfigVersion]:
+    async def get_config_versions(self) -> list[ConfigVersion]:
         if self._conn is None:
             raise RuntimeError("Store not connected")
         async with self._conn.execute(
-            "SELECT * FROM config_versions WHERE agent_id = ? ORDER BY created_at",
-            (agent_id,),
+            "SELECT * FROM config_versions ORDER BY created_at",
         ) as cursor:
             rows = await cursor.fetchall()
         versions = [_row_to_config_version(row) for row in rows]
@@ -327,17 +313,16 @@ class Store:
     # Evaluation state
     # -----------------------------------------------------------------------
 
-    async def get_evaluation_state(self, agent_id: str) -> dict[str, Any] | None:
+    async def get_evaluation_state(self) -> dict[str, Any] | None:
         if self._conn is None:
             raise RuntimeError("Store not connected")
         async with self._conn.execute(
-            "SELECT * FROM evaluation_state WHERE agent_id = ?", (agent_id,)
+            "SELECT * FROM evaluation_state WHERE id = 1"
         ) as cursor:
             row = await cursor.fetchone()
         if row is None:
             return None
         return {
-            "agent_id": row["agent_id"],
             "state": row["state"],
             "window_start": _parse_iso(row["window_start"]) if row["window_start"] else None,
             "window_days_elapsed": row["window_days_elapsed"],
@@ -348,24 +333,23 @@ class Store:
         }
 
     async def ensure_evaluation_state(
-        self, agent_id: str, window_start: datetime | None = None
+        self, window_start: datetime | None = None
     ) -> dict[str, Any]:
         if self._conn is None:
             raise RuntimeError("Store not connected")
-        existing = await self.get_evaluation_state(agent_id)
+        existing = await self.get_evaluation_state()
         if existing is not None:
             return existing
         now = _now()
         await self._conn.execute(
             """
             INSERT INTO evaluation_state (
-                agent_id, state, window_start, window_days_elapsed,
+                id, state, window_start, window_days_elapsed,
                 trade_count, consecutive_losses, last_reset_ts, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (1, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                agent_id,
                 "Evaluating",
                 _iso(window_start or now),
                 0,
@@ -376,13 +360,12 @@ class Store:
             ),
         )
         await self._conn.commit()
-        state = await self.get_evaluation_state(agent_id)
+        state = await self.get_evaluation_state()
         assert state is not None
         return state
 
     async def update_evaluation_state(
         self,
-        agent_id: str,
         state: EvaluationStateValue | None = None,
         window_days_elapsed: int | None = None,
         trade_count: int | None = None,
@@ -412,9 +395,8 @@ class Store:
             return
         fields.append("updated_at = ?")
         values.append(_iso(_now()))
-        values.append(agent_id)
         await self._conn.execute(
-            f"UPDATE evaluation_state SET {', '.join(fields)} WHERE agent_id = ?",
+            f"UPDATE evaluation_state SET {', '.join(fields)} WHERE id = 1",
             values,
         )
         await self._conn.commit()
@@ -423,20 +405,19 @@ class Store:
     # Trades
     # -----------------------------------------------------------------------
 
-    async def insert_trade(self, agent_id: str, trade: Trade) -> None:
+    async def insert_trade(self, trade: Trade) -> None:
         if self._conn is None:
             raise RuntimeError("Store not connected")
         await self._conn.execute(
             """
             INSERT INTO trades (
-                id, agent_id, config_version_id, ts, pair, side, size,
+                id, config_version_id, ts, pair, side, size,
                 entry, exit, pnl, fees, hold_s, risk_pct, phase, journal_ref
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 _new_id(),
-                agent_id,
                 trade.config_version_id,
                 _iso(trade.ts),
                 trade.pair,
@@ -456,16 +437,15 @@ class Store:
 
     async def get_trades(
         self,
-        agent_id: str,
         phase: str | None = None,
         limit: int = 1000,
     ) -> list[Trade]:
         if self._conn is None:
             raise RuntimeError("Store not connected")
-        sql = "SELECT * FROM trades WHERE agent_id = ?"
-        params: list[Any] = [agent_id]
+        sql = "SELECT * FROM trades"
+        params: list[Any] = []
         if phase is not None:
-            sql += " AND phase = ?"
+            sql += " WHERE phase = ?"
             params.append(phase)
         sql += " ORDER BY ts DESC LIMIT ?"
         params.append(limit)
@@ -477,18 +457,17 @@ class Store:
     # Equity snapshots
     # -----------------------------------------------------------------------
 
-    async def insert_equity_snapshot(self, agent_id: str, snapshot: EquitySnapshot) -> None:
+    async def insert_equity_snapshot(self, snapshot: EquitySnapshot) -> None:
         if self._conn is None:
             raise RuntimeError("Store not connected")
         await self._conn.execute(
             """
             INSERT INTO equity_snapshots
-            (id, agent_id, config_version_id, ts, equity, phase, dd_from_peak)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            (id, config_version_id, ts, equity, phase, dd_from_peak)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
             (
                 _new_id(),
-                agent_id,
                 snapshot.config_version_id,
                 _iso(snapshot.ts),
                 snapshot.equity,
@@ -500,20 +479,22 @@ class Store:
 
     async def get_equity_snapshots(
         self,
-        agent_id: str,
         from_ts: datetime | None = None,
         to_ts: datetime | None = None,
     ) -> list[EquitySnapshot]:
         if self._conn is None:
             raise RuntimeError("Store not connected")
-        sql = "SELECT * FROM equity_snapshots WHERE agent_id = ?"
-        params: list[Any] = [agent_id]
+        sql = "SELECT * FROM equity_snapshots"
+        params: list[Any] = []
+        conditions: list[str] = []
         if from_ts is not None:
-            sql += " AND ts >= ?"
+            conditions.append("ts >= ?")
             params.append(_iso(from_ts))
         if to_ts is not None:
-            sql += " AND ts <= ?"
+            conditions.append("ts <= ?")
             params.append(_iso(to_ts))
+        if conditions:
+            sql += " WHERE " + " AND ".join(conditions)
         sql += " ORDER BY ts ASC"
         async with self._conn.execute(sql, params) as cursor:
             rows = await cursor.fetchall()
@@ -523,17 +504,16 @@ class Store:
     # Journal
     # -----------------------------------------------------------------------
 
-    async def insert_journal_entry(self, agent_id: str, entry: JournalEntry) -> None:
+    async def insert_journal_entry(self, entry: JournalEntry) -> None:
         if self._conn is None:
             raise RuntimeError("Store not connected")
         await self._conn.execute(
             """
-            INSERT INTO journal (id, agent_id, ts, type, tags_json, body)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO journal (id, ts, type, tags_json, body)
+            VALUES (?, ?, ?, ?, ?)
             """,
             (
                 _new_id(),
-                agent_id,
                 _iso(entry.ts),
                 entry.type,
                 json.dumps(entry.tags),
@@ -543,17 +523,17 @@ class Store:
         await self._conn.commit()
 
     async def get_journal_entries(
-        self, agent_id: str, cursor: str | None = None, limit: int = 100
+        self, cursor: str | None = None, limit: int = 100
     ) -> tuple[list[JournalEntry], str | None]:
         if self._conn is None:
             raise RuntimeError("Store not connected")
         # Order by (ts, rowid) so entries sharing a timestamp within a single tick
         # paginate deterministically. The cursor encodes both as "ts|rowid".
-        sql = "SELECT rowid AS _rid, * FROM journal WHERE agent_id = ?"
-        params: list[Any] = [agent_id]
+        sql = "SELECT rowid AS _rid, * FROM journal"
+        params: list[Any] = []
         if cursor is not None:
             ts_part, _, rid_part = cursor.partition("|")
-            sql += " AND (ts < ? OR (ts = ? AND rowid < ?))"
+            sql += " WHERE (ts < ? OR (ts = ? AND rowid < ?))"
             params.extend([ts_part, ts_part, int(rid_part) if rid_part else 0])
         sql += " ORDER BY ts DESC, rowid DESC LIMIT ?"
         params.append(limit + 1)
@@ -570,17 +550,16 @@ class Store:
     # Risk blocks
     # -----------------------------------------------------------------------
 
-    async def insert_risk_block(self, agent_id: str, block: RiskBlock) -> None:
+    async def insert_risk_block(self, block: RiskBlock) -> None:
         if self._conn is None:
             raise RuntimeError("Store not connected")
         await self._conn.execute(
             """
-            INSERT INTO risk_blocks (id, agent_id, ts, layer, rule, reason, order_ref)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO risk_blocks (id, ts, layer, rule, reason, order_ref)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
             (
                 _new_id(),
-                agent_id,
                 _iso(block.ts),
                 block.layer,
                 block.rule,
@@ -590,12 +569,12 @@ class Store:
         )
         await self._conn.commit()
 
-    async def get_risk_blocks(self, agent_id: str, limit: int = 1000) -> list[RiskBlock]:
+    async def get_risk_blocks(self, limit: int = 1000) -> list[RiskBlock]:
         if self._conn is None:
             raise RuntimeError("Store not connected")
         async with self._conn.execute(
-            "SELECT * FROM risk_blocks WHERE agent_id = ? ORDER BY ts DESC LIMIT ?",
-            (agent_id, limit),
+            "SELECT * FROM risk_blocks ORDER BY ts DESC LIMIT ?",
+            (limit,),
         ) as cursor:
             rows = await cursor.fetchall()
         return [_row_to_risk_block(row) for row in rows]
@@ -609,7 +588,6 @@ class Store:
 def _row_to_config_version(row: aiosqlite.Row) -> ConfigVersion:
     return ConfigVersion(
         id=row["id"],
-        agent_id=row["agent_id"],
         parent_id=row["parent_id"],
         created_at=_parse_iso(row["created_at"]),
         market_mode=row["market_mode"],

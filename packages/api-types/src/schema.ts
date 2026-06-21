@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/agents/current": {
+    "/agent": {
         parameters: {
             query?: never;
             header?: never;
@@ -12,7 +12,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Current Agent */
-        get: operations["get_current_agent_agents_current_get"];
+        get: operations["get_current_agent_agent_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -21,7 +21,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/agents/current/equity": {
+    "/equity": {
         parameters: {
             query?: never;
             header?: never;
@@ -29,7 +29,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Equity */
-        get: operations["get_equity_agents_current_equity_get"];
+        get: operations["get_equity_equity_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -38,7 +38,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/agents/current/trades": {
+    "/trades": {
         parameters: {
             query?: never;
             header?: never;
@@ -46,7 +46,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Trades */
-        get: operations["get_trades_agents_current_trades_get"];
+        get: operations["get_trades_trades_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -55,7 +55,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/agents/current/journal": {
+    "/journal": {
         parameters: {
             query?: never;
             header?: never;
@@ -63,7 +63,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Journal */
-        get: operations["get_journal_agents_current_journal_get"];
+        get: operations["get_journal_journal_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -72,7 +72,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/agents/current/evaluation": {
+    "/evaluation": {
         parameters: {
             query?: never;
             header?: never;
@@ -80,7 +80,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Evaluation */
-        get: operations["get_evaluation_agents_current_evaluation_get"];
+        get: operations["get_evaluation_evaluation_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -89,7 +89,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/agents/current/risk/objectives": {
+    "/risk/objectives": {
         parameters: {
             query?: never;
             header?: never;
@@ -97,7 +97,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Risk Objectives */
-        get: operations["get_risk_objectives_agents_current_risk_objectives_get"];
+        get: operations["get_risk_objectives_risk_objectives_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -106,7 +106,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/agents/current/risk/blocks": {
+    "/risk/blocks": {
         parameters: {
             query?: never;
             header?: never;
@@ -114,7 +114,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Risk Blocks */
-        get: operations["get_risk_blocks_agents_current_risk_blocks_get"];
+        get: operations["get_risk_blocks_risk_blocks_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -123,7 +123,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/agents/current/watchlist/candidates": {
+    "/watchlist/candidates": {
         parameters: {
             query?: never;
             header?: never;
@@ -131,7 +131,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Watchlist Candidates */
-        get: operations["get_watchlist_candidates_agents_current_watchlist_candidates_get"];
+        get: operations["get_watchlist_candidates_watchlist_candidates_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -140,7 +140,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/agents/current/watchlist": {
+    "/watchlist": {
         parameters: {
             query?: never;
             header?: never;
@@ -149,7 +149,7 @@ export interface paths {
         };
         get?: never;
         /** Put Watchlist */
-        put: operations["put_watchlist_agents_current_watchlist_put"];
+        put: operations["put_watchlist_watchlist_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -157,7 +157,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/agents/current/config/versions": {
+    "/config/versions": {
         parameters: {
             query?: never;
             header?: never;
@@ -165,7 +165,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Config Versions */
-        get: operations["get_config_versions_agents_current_config_versions_get"];
+        get: operations["get_config_versions_config_versions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -429,7 +429,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    get_current_agent_agents_current_get: {
+    get_current_agent_agent_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -449,7 +449,7 @@ export interface operations {
             };
         };
     };
-    get_equity_agents_current_equity_get: {
+    get_equity_equity_get: {
         parameters: {
             query?: {
                 from?: string | null;
@@ -482,7 +482,7 @@ export interface operations {
             };
         };
     };
-    get_trades_agents_current_trades_get: {
+    get_trades_trades_get: {
         parameters: {
             query?: {
                 phase?: string | null;
@@ -513,7 +513,7 @@ export interface operations {
             };
         };
     };
-    get_journal_agents_current_journal_get: {
+    get_journal_journal_get: {
         parameters: {
             query?: {
                 cursor?: string | null;
@@ -545,7 +545,7 @@ export interface operations {
             };
         };
     };
-    get_evaluation_agents_current_evaluation_get: {
+    get_evaluation_evaluation_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -565,7 +565,7 @@ export interface operations {
             };
         };
     };
-    get_risk_objectives_agents_current_risk_objectives_get: {
+    get_risk_objectives_risk_objectives_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -585,7 +585,7 @@ export interface operations {
             };
         };
     };
-    get_risk_blocks_agents_current_risk_blocks_get: {
+    get_risk_blocks_risk_blocks_get: {
         parameters: {
             query?: {
                 limit?: number;
@@ -616,7 +616,7 @@ export interface operations {
             };
         };
     };
-    get_watchlist_candidates_agents_current_watchlist_candidates_get: {
+    get_watchlist_candidates_watchlist_candidates_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -636,7 +636,7 @@ export interface operations {
             };
         };
     };
-    put_watchlist_agents_current_watchlist_put: {
+    put_watchlist_watchlist_put: {
         parameters: {
             query?: never;
             header?: never;
@@ -671,7 +671,7 @@ export interface operations {
             };
         };
     };
-    get_config_versions_agents_current_config_versions_get: {
+    get_config_versions_config_versions_get: {
         parameters: {
             query?: never;
             header?: never;
