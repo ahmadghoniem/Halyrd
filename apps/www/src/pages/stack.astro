@@ -1,0 +1,170 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+  title="Stack — Halyrd"
+  description="The BNB Hack tech stack: CMC Agent Hub, Trust Wallet Agent Kit, BNB Chain, PancakeSwap, Claude AI, and Python FastAPI — each with exactly one job."
+  activeNav="stack"
+>
+  <style>
+    .section {
+      padding: 80px 0 100px;
+    }
+
+    /* ── Stack grid ── */
+    .stack-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      background: var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .stack-item {
+      background: var(--bg-card);
+      padding: 32px 28px;
+      transition: background 0.2s;
+    }
+
+    .stack-item:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .stack-item-icon {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .stack-item h3 {
+      font-size: 15px;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .stack-item p {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* ── CTA ── */
+    .cta-section {
+      padding: 0 0 100px;
+      text-align: center;
+    }
+
+    .cta-section h2 {
+      margin-bottom: 12px;
+    }
+
+    .cta-section p {
+      color: var(--text-secondary);
+      margin-bottom: 32px;
+    }
+
+    .hero-cta {
+      display: inline-flex;
+      gap: 12px;
+    }
+
+    /* ── Page bottom nav ── */
+    .page-bottom-nav {
+      padding: 0 0 48px;
+    }
+
+    .bottom-nav-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 48px;
+      border-top: 1px solid var(--border);
+    }
+
+    .bottom-nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 14px;
+      transition: color 0.2s;
+    }
+
+    .bottom-nav-link:hover { color: var(--text-primary); }
+
+    @media (max-width: 640px) {
+      .stack-grid { grid-template-columns: 1fr; }
+      .hero-cta { flex-direction: column; align-items: center; }
+    }
+  </style>
+
+  <section class="section">
+    <div class="container">
+      <p class="section-label">Built with</p>
+      <h2>The BNB Hack stack, end to end.</h2>
+      <p class="section-desc">
+        CMC sees the market. The agent thinks. TWAK acts. BSC records.
+        Every tool has exactly one job.
+      </p>
+
+      <div class="stack-grid">
+        <div class="stack-item">
+          <div class="stack-item-icon">Market data</div>
+          <h3>CMC Agent Hub</h3>
+          <p>Market data, sentiment, Fear &amp; Greed via MCP</p>
+        </div>
+        <div class="stack-item">
+          <div class="stack-item-icon">Custody</div>
+          <h3>Trust Wallet Agent Kit</h3>
+          <p>Self-custody signing, guardrails, x402</p>
+        </div>
+        <div class="stack-item">
+          <div class="stack-item-icon">Execution</div>
+          <h3>BNB Chain</h3>
+          <p>BSC mainnet execution, ERC-8004 identity</p>
+        </div>
+        <div class="stack-item">
+          <div class="stack-item-icon">Swaps</div>
+          <h3>PancakeSwap</h3>
+          <p>Spot swaps via verified v3 quotes</p>
+        </div>
+        <div class="stack-item">
+          <div class="stack-item-icon">Reasoning</div>
+          <h3>Claude AI</h3>
+          <p>Strategy authoring, journal reasoning</p>
+        </div>
+        <div class="stack-item">
+          <div class="stack-item-icon">Backend</div>
+          <h3>Python + FastAPI</h3>
+          <p>Agent loop, risk engine, backtest</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-section">
+    <div class="container">
+      <h2>Open source. On-chain proof.</h2>
+      <p>Every trade, every skip, every decision — journaled and verifiable.</p>
+      <div class="hero-cta">
+        <a href="https://github.com/ahmadghoniem/Halyrd" class="btn btn-primary" target="_blank">GitHub</a>
+        <a href="https://dorahacks.io" class="btn btn-outline" target="_blank">DoraHacks</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="page-bottom-nav">
+    <div class="container">
+      <div class="bottom-nav-row">
+        <a href="/risk" class="bottom-nav-link">← Risk model</a>
+        <a href="/" class="bottom-nav-link">Back to home →</a>
+      </div>
+    </div>
+  </div>
+</Layout>

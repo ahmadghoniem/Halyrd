@@ -1,0 +1,149 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+  title="How it works — Halyrd"
+  description="How Halyrd works: describe a strategy, backtest it, forward-test on live markets, then promote to real capital."
+  activeNav="how"
+>
+  <style>
+    .section {
+      padding: 80px 0 100px;
+    }
+
+    /* ── Flow steps ── */
+    .flow {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2px;
+      background: var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .flow-step {
+      background: var(--bg-card);
+      padding: 28px 32px;
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 20px;
+      align-items: start;
+      transition: background 0.2s;
+    }
+
+    .flow-step:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .flow-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .flow-step:nth-child(1) .flow-icon { background: var(--accent-blue-dim); color: var(--accent-blue); }
+    .flow-step:nth-child(2) .flow-icon { background: var(--accent-amber-dim); color: var(--accent-amber); }
+    .flow-step:nth-child(3) .flow-icon { background: var(--accent-green-dim); color: var(--accent-green); }
+    .flow-step:nth-child(4) .flow-icon { background: var(--accent-red-dim); color: var(--accent-red); }
+
+    .flow-title {
+      font-size: 16px;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .flow-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* ── Page bottom nav ── */
+    .page-bottom-nav {
+      padding: 0 0 80px;
+    }
+
+    .bottom-nav-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 48px;
+      border-top: 1px solid var(--border);
+    }
+
+    .bottom-nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 14px;
+      transition: color 0.2s;
+    }
+
+    .bottom-nav-link:hover { color: var(--text-primary); }
+
+    .bottom-nav-link.next {
+      margin-left: auto;
+    }
+  </style>
+
+  <section class="section">
+    <div class="container">
+      <p class="section-label">How it works</p>
+      <h2>Describe a strategy. Prove it. Trade it.</h2>
+      <p class="section-desc">
+        Halyrd replaces gut-feel with evidence. Describe your trading idea in plain
+        English, watch it backtest, then let it forward-test on live data.
+        Only promote to real capital when the track record says it's ready.
+      </p>
+
+      <div class="flow">
+        <div class="flow-step">
+          <div class="flow-icon">1</div>
+          <div>
+            <p class="flow-title">Describe your strategy</p>
+            <p class="flow-desc">Tell the AI what you want to trade in plain language. It generates a backtestable strategy spec from your idea — no code needed.</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-icon">2</div>
+          <div>
+            <p class="flow-title">Backtest and improve</p>
+            <p class="flow-desc">Run your strategy against historical data. The AI reads the results, names the flaws, and suggests improvements. Iterate until the numbers make sense.</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-icon">3</div>
+          <div>
+            <p class="flow-title">Forward-test on live markets</p>
+            <p class="flow-desc">Deploy as a paper-trading agent against real market data. Same code, same rules, simulated execution. Build a real track record without risking capital.</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="flow-icon">4</div>
+          <div>
+            <p class="flow-title">Promote to live — or don't</p>
+            <p class="flow-desc">When the evaluation criteria are met, you decide. Flip to live and TWAK signs real transactions on BSC. Breach a limit? The agent demotes itself back to paper automatically.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="page-bottom-nav">
+    <div class="container">
+      <div class="bottom-nav-row">
+        <a href="/" class="bottom-nav-link">← Home</a>
+        <a href="/risk" class="bottom-nav-link next">Risk model →</a>
+      </div>
+    </div>
+  </div>
+</Layout>

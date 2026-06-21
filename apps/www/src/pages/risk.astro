@@ -1,0 +1,169 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+  title="Risk model — Halyrd"
+  description="Two independent layers of protection: a policy-level Risk Engine and TWAK signing-layer guardrails that a hallucinating LLM cannot bypass."
+  activeNav="risk"
+>
+  <style>
+    .section {
+      padding: 80px 0 100px;
+    }
+
+    /* ── Risk grid ── */
+    .risk-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      background: var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .risk-card {
+      background: var(--bg-card);
+      padding: 32px;
+    }
+
+    .risk-card h3 {
+      font-size: 16px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .risk-card .subtitle {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 20px;
+    }
+
+    .risk-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .risk-list li {
+      font-size: 14px;
+      color: var(--text-secondary);
+      padding-left: 20px;
+      position: relative;
+      line-height: 1.5;
+    }
+
+    .risk-list li::before {
+      content: "→";
+      position: absolute;
+      left: 0;
+      color: var(--text-muted);
+    }
+
+    /* ── Callout ── */
+    .callout {
+      margin-top: 32px;
+      padding: 20px 24px;
+      background: var(--accent-green-dim);
+      border: 1px solid rgba(34, 197, 94, 0.2);
+      border-radius: 10px;
+    }
+
+    .callout p {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .callout strong {
+      color: var(--accent-green);
+    }
+
+    /* ── Page bottom nav ── */
+    .page-bottom-nav {
+      padding: 0 0 80px;
+    }
+
+    .bottom-nav-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 48px;
+      border-top: 1px solid var(--border);
+    }
+
+    .bottom-nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 14px;
+      transition: color 0.2s;
+    }
+
+    .bottom-nav-link:hover { color: var(--text-primary); }
+
+    @media (max-width: 640px) {
+      .risk-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+
+  <section class="section">
+    <div class="container">
+      <p class="section-label">Defense in depth</p>
+      <h2>Two layers of protection, independent by design.</h2>
+      <p class="section-desc">
+        The Risk Engine decides what's smart. TWAK decides what's possible.
+        A bug in one can't compromise the other. A hallucinating LLM can't
+        cross either line.
+      </p>
+
+      <div class="risk-grid">
+        <div class="risk-card">
+          <h3>Risk Engine</h3>
+          <p class="subtitle">Policy layer — "should we?"</p>
+          <ul class="risk-list">
+            <li>Max drawdown ceiling — breach demotes to paper</li>
+            <li>Daily drawdown leash — locks live until next UTC day</li>
+            <li>Losing streak circuit breaker — stand aside, reassess</li>
+            <li>Fee filter — skip trades where cost exceeds edge</li>
+            <li>Profitability criterion — positive expectancy gate</li>
+          </ul>
+        </div>
+        <div class="risk-card">
+          <h3>TWAK guardrails</h3>
+          <p class="subtitle">Physics layer — "can we?"</p>
+          <ul class="risk-list">
+            <li>Token allowlist — only approved assets</li>
+            <li>Per-trade and daily volume caps</li>
+            <li>Slippage protection on every swap</li>
+            <li>Local signing — keys never leave the machine</li>
+            <li>Kill switch — revoke session, agent can't sign</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout">
+        <p>
+          <strong>Key invariant:</strong> Fills never come from mid-price.
+          Every fill is derived from a verified TWAK quote plus pessimistic slippage plus real fees.
+          Quote failure means skip — never a fallback to mid.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div class="page-bottom-nav">
+    <div class="container">
+      <div class="bottom-nav-row">
+        <a href="/how-it-works" class="bottom-nav-link">← How it works</a>
+        <a href="/stack" class="bottom-nav-link">Stack →</a>
+      </div>
+    </div>
+  </div>
+</Layout>
