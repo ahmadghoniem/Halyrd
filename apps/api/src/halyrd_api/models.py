@@ -257,6 +257,8 @@ class Agent(BaseModel):
     market_mode: MarketMode
     last_heartbeat: datetime | None = None
     active_config_version_id: str | None = None
+    erc8004_token_id: str | None = None
+    profile_uri: str | None = None
 
 
 # ---------------------------------------------------------------------------

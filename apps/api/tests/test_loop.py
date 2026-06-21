@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import inspect
+
 import pytest
 
+import halyrd_api.loop as loop_module
 from halyrd_api.events import EventHub
 from halyrd_api.execution import PaperExecutor
 from halyrd_api.fees import FeeFilter
@@ -142,3 +145,57 @@ async def test_buy_sizes_in_usd_notional_not_token_count(store: Store) -> None:
     qty = loop.portfolio.position_size("CAKE")
     notional = qty * loop.portfolio.entry_price("CAKE")
     assert 8_000.0 < notional < 9_500.0
+
+
+# ---------------------------------------------------------------------------
+# Group 3 acceptance: identity registration is off the money path
+# ---------------------------------------------------------------------------
+
+
+def test_loop_module_does_not_import_identity_module() -> None:
+    """Regression: the scheduler cycle must never import the identity wrapper.
+
+    Registration is a one-shot, out-of-band action — not per-tick work. This
+    inspects `loop.py`'s own module source for any reference to the identity
+    wrapper, guarding against it being silently wired into the trading cycle.
+    """
+    source = inspect.getsource(loop_module)
+    assert "identity" not in source
+    assert "bnbagent" not in source
+
+
+async def test_cycle_completes_when_identity_registration_always_fails(
+    store: Store, monkeypatch
+) -> None:
+    """A scheduler cycle must complete (trade executes/skips, journal written)
+    even if identity registration is mocked to always raise — registration
+    failures must never block, delay, or alter the trading loop."""
+    from halyrd_api import identity as identity_module
+
+    def _always_raises(*args: object, **kwargs: object) -> object:
+        raise RuntimeError("simulated bnbagent SDK failure")
+
+    monkeypatch.setattr(identity_module, "register_agent", _always_raises)
+
+    loop = await _make_loop(
+        store,
+        ConstantSignalEngine("BUY", expected_edge_usd=500.0),
+        prices={"CAKE": 2.0},
+        watchlist_symbols=["CAKE"],
+    )
+
+    # The cycle must complete normally — the loop never calls into identity.
+    await loop.tick()
+
+    assert loop.portfolio.open_position() == "CAKE"
+
+    snapshots = await store.get_equity_snapshots()
+    assert len(snapshots) >= 1
+
+    entries, _ = await store.get_journal_entries()
+    assert len(entries) >= 1
+
+    # Confirm the mock genuinely always raises (sanity on the patch itself) —
+    # the loop completing above despite this proves it never calls into identity.
+    with pytest.raises(RuntimeError, match="simulated bnbagent SDK failure"):
+        identity_module.register_agent()

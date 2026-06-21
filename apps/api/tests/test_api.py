@@ -101,6 +101,39 @@ def test_api_equity_trades_journal(client: TestClient) -> None:
     assert len(r.json()["entries"]) == 1
 
 
+def test_agent_identity_unregistered_state(client: TestClient) -> None:
+    r = client.get("/agent/identity")
+    assert r.status_code == 200
+    data = r.json()
+    assert data["erc8004_token_id"] is None
+    assert data["profile_uri"] is None
+    assert data.get("bscscan") is None
+    assert data.get("track_record_url") is None
+
+
+def test_agent_identity_returns_populated_shape_after_registration(client: TestClient) -> None:
+    import asyncio
+
+    from halyrd_api.seed import SEED_AGENT_ID
+
+    store = client.app.state.store
+    asyncio.run(
+        store.set_agent_identity(
+            SEED_AGENT_ID, token_id="42", profile_uri="https://bnbagent.example/profile/42"
+        )
+    )
+
+    r = client.get("/agent/identity")
+    assert r.status_code == 200
+    data = r.json()
+    assert data["erc8004_token_id"] == "42"
+    assert data["profile_uri"] == "https://bnbagent.example/profile/42"
+    assert data["bscscan"]
+    assert "42" in data["bscscan"]
+    assert data["track_record_url"]
+    assert "42" in data["track_record_url"]
+
+
 def test_equity_interval_downsamples_preserving_worst_dd(client: TestClient) -> None:
     r = client.get("/equity?interval=1h")
     assert r.status_code == 200

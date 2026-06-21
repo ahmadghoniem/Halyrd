@@ -151,6 +151,27 @@ async def test_config_versions_outcome_attribution(store: Store) -> None:
     assert all(s.config_version_id == config_id for s in snapshots)
 
 
+async def test_seeded_agent_identity_defaults_to_unregistered(store: Store) -> None:
+    await seed_agent(store, agent_id="seed-identity-1")
+    agent = await store.get_agent("seed-identity-1")
+    assert agent is not None
+    assert agent.erc8004_token_id is None
+    assert agent.profile_uri is None
+
+
+async def test_set_agent_identity_round_trips(store: Store) -> None:
+    await seed_agent(store, agent_id="seed-identity-2")
+
+    await store.set_agent_identity(
+        "seed-identity-2", token_id="42", profile_uri="https://example.com/profile/42"
+    )
+
+    agent = await store.get_agent("seed-identity-2")
+    assert agent is not None
+    assert agent.erc8004_token_id == "42"
+    assert agent.profile_uri == "https://example.com/profile/42"
+
+
 async def test_dependent_tables_have_no_agent_id_column(store: Store) -> None:
     await seed_agent(store, agent_id="seed-3")
     dependent_tables = [

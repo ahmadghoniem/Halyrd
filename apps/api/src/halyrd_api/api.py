@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from datetime import datetime
 from typing import Any
 
@@ -23,6 +24,14 @@ from halyrd_api.store import Store
 
 router = APIRouter()
 
+# Derived-URL config for GET /agent/identity — env-overridable, never persisted.
+# Defaults point at BSC testnet (per design.md D17/3.10); the registry contract
+# address is unset until the ERC-8004 registry is deployed, so BscScan links
+# fall back to a plain tx/address-less explorer base.
+BSCSCAN_TESTNET_BASE_URL = os.environ.get("BSCSCAN_TESTNET_BASE_URL", "https://testnet.bscscan.com")
+ERC8004_REGISTRY_ADDRESS = os.environ.get("ERC8004_REGISTRY_ADDRESS", "")
+DASHBOARD_BASE_URL = os.environ.get("DASHBOARD_BASE_URL", "http://localhost:3000")
+
 
 def get_store(request: Request) -> Store:
     return request.app.state.store  # type: ignore[no-any-return]
@@ -40,6 +49,13 @@ class AgentOut(BaseModel):
     phase: str
     market_mode: str
     last_heartbeat: datetime | None = None
+
+
+class AgentIdentityOut(BaseModel):
+    erc8004_token_id: str | None = None
+    profile_uri: str | None = None
+    bscscan: str | None = None
+    track_record_url: str | None = None
 
 
 class EquitySnapshotOut(BaseModel):
@@ -190,6 +206,40 @@ async def get_current_agent(store: Store = Depends(get_store)) -> AgentOut:
         phase=agent.phase,
         market_mode=agent.market_mode,
         last_heartbeat=agent.last_heartbeat,
+    )
+
+
+def _derive_bscscan_url(token_id: str) -> str:
+    """BscScan testnet link for the registered ERC-8004 token.
+
+    Links to the registry contract's address page with the token id as a
+    query hint when a registry address is configured; otherwise falls back
+    to a search-by-token-id deep link so the URL is still useful pre-deploy.
+    """
+    if ERC8004_REGISTRY_ADDRESS:
+        return f"{BSCSCAN_TESTNET_BASE_URL}/token/{ERC8004_REGISTRY_ADDRESS}?a={token_id}"
+    return f"{BSCSCAN_TESTNET_BASE_URL}/search?q={token_id}"
+
+
+def _derive_track_record_url(token_id: str) -> str:
+    return f"{DASHBOARD_BASE_URL}/agent/{token_id}/track-record"
+
+
+@router.get("/agent/identity", response_model=AgentIdentityOut)
+async def get_agent_identity(store: Store = Depends(get_store)) -> AgentIdentityOut:
+    agent = await store.get_agent(SEED_AGENT_ID)
+    if agent is None:
+        raise HTTPException(status_code=404, detail="Agent not found")
+
+    if agent.erc8004_token_id is None:
+        # Explicit "unregistered" state — 200, not 404 (design.md decision).
+        return AgentIdentityOut(erc8004_token_id=None, profile_uri=None)
+
+    return AgentIdentityOut(
+        erc8004_token_id=agent.erc8004_token_id,
+        profile_uri=agent.profile_uri,
+        bscscan=_derive_bscscan_url(agent.erc8004_token_id),
+        track_record_url=_derive_track_record_url(agent.erc8004_token_id),
     )
 
 
