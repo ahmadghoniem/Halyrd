@@ -9,10 +9,10 @@ Build group by group. A task is done only when its named acceptance check passes
 
 ## 2. bnbagent wrapper module (mocked SDK boundary)
 
-- [ ] 2.1 Add a thin wrapper module (e.g. `identity.py`) exposing a `register_agent()` function that calls the `bnbagent` SDK to register ERC-8004 identity on BSC testnet and returns `(token_id, profile_uri)`; read RPC URL + signer key from environment (`apps/api/.env`), never hardcoded.
-- [ ] 2.2 Wrap the SDK call so any exception (SDK error, RPC timeout, missing key) is caught and surfaced as a typed result/error rather than propagating, and is logged rather than raised into caller code paths that touch the scheduler loop.
-- [ ] 2.3 Add `tests/test_identity.py` with a mocked `bnbagent` client: (a) successful registration returns `(token_id, profile_uri)` and the test asserts no real network call is attempted (mock asserts call count, not live HTTP); (b) a mocked SDK failure is caught and does not raise.
-- [ ] 2.4 **Acceptance:** `uv run pytest tests/test_identity.py -q` green with network access disabled locally.
+- [x] 2.1 Add a thin wrapper module (e.g. `identity.py`) exposing a `register_agent()` function that calls the `bnbagent` SDK to register ERC-8004 identity on BSC testnet and returns `(token_id, profile_uri)`; read RPC URL + signer key from environment (`apps/api/.env`), never hardcoded.
+- [x] 2.2 Wrap the SDK call so any exception (SDK error, RPC timeout, missing key) is caught and surfaced as a typed result/error rather than propagating, and is logged rather than raised into caller code paths that touch the scheduler loop.
+- [x] 2.3 Add `tests/test_identity.py` with a mocked `bnbagent` client: (a) successful registration returns `(token_id, profile_uri)` and the test asserts no real network call is attempted (mock asserts call count, not live HTTP); (b) a mocked SDK failure is caught and does not raise.
+- [x] 2.4 **Acceptance:** `uv run pytest tests/test_identity.py -q` green with network access disabled locally.
 
 ## 3. Registration is off the money path
 
