@@ -35,4 +35,4 @@ Build group by group. A task is done only when its named acceptance check passes
 
 ## 6. Validate
 
-- [ ] 6.1 `openspec validate identity --strict` passes.
+- [x] 6.1 `openspec validate identity --strict` passes.
