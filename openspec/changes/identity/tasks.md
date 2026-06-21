@@ -2,10 +2,10 @@ Build group by group. A task is done only when its named acceptance check passes
 
 ## 1. Schema — additive identity columns on the agents singleton
 
-- [ ] 1.1 In `store.py`, add an additive migration that adds nullable `erc8004_token_id TEXT` and `profile_uri TEXT` columns to the existing `agents` table (do not touch any other table or column; do not reintroduce `agent_id` anywhere).
-- [ ] 1.2 Add `Store` methods `set_agent_identity(token_id: str, profile_uri: str)` and ensure `get_agent()` / the `Agent` model surface the new fields (default `None`).
-- [ ] 1.3 Update `tests/test_store.py`: assert a freshly seeded agent has `erc8004_token_id is None` and `profile_uri is None`; assert `set_agent_identity(...)` persists and round-trips both fields.
-- [ ] 1.4 **Acceptance:** `uv run pytest tests/test_store.py -k identity -q` green.
+- [x] 1.1 In `store.py`, add an additive migration that adds nullable `erc8004_token_id TEXT` and `profile_uri TEXT` columns to the existing `agents` table (do not touch any other table or column; do not reintroduce `agent_id` anywhere).
+- [x] 1.2 Add `Store` methods `set_agent_identity(token_id: str, profile_uri: str)` and ensure `get_agent()` / the `Agent` model surface the new fields (default `None`).
+- [x] 1.3 Update `tests/test_store.py`: assert a freshly seeded agent has `erc8004_token_id is None` and `profile_uri is None`; assert `set_agent_identity(...)` persists and round-trips both fields.
+- [x] 1.4 **Acceptance:** `uv run pytest tests/test_store.py -k identity -q` green.
 
 ## 2. bnbagent wrapper module (mocked SDK boundary)
 

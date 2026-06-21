@@ -37,6 +37,8 @@ MIGRATIONS = [
         market_mode TEXT NOT NULL DEFAULT 'spot',
         last_heartbeat TEXT,
         active_config_version_id TEXT,
+        erc8004_token_id TEXT,
+        profile_uri TEXT,
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
     """,
@@ -163,7 +165,24 @@ class Store:
             raise RuntimeError("Store not connected")
         for migration in MIGRATIONS:
             await self._conn.execute(migration)
+        await self._add_identity_columns_if_missing()
         await self._conn.commit()
+
+    async def _add_identity_columns_if_missing(self) -> None:
+        """Additive migration for DBs created before identity columns existed.
+
+        ``CREATE TABLE IF NOT EXISTS`` above is a no-op on a pre-existing
+        ``agents`` table, so older databases need an explicit ``ALTER TABLE``
+        to pick up the new nullable columns.
+        """
+        assert self._conn is not None
+        async with self._conn.execute("PRAGMA table_info(agents)") as cursor:
+            rows = await cursor.fetchall()
+        columns = {row["name"] for row in rows}
+        if "erc8004_token_id" not in columns:
+            await self._conn.execute("ALTER TABLE agents ADD COLUMN erc8004_token_id TEXT")
+        if "profile_uri" not in columns:
+            await self._conn.execute("ALTER TABLE agents ADD COLUMN profile_uri TEXT")
 
     # -----------------------------------------------------------------------
     # Agents
@@ -210,6 +229,8 @@ class Store:
             market_mode=row["market_mode"],
             last_heartbeat=_parse_iso(row["last_heartbeat"]) if row["last_heartbeat"] else None,
             active_config_version_id=row["active_config_version_id"],
+            erc8004_token_id=row["erc8004_token_id"],
+            profile_uri=row["profile_uri"],
         )
 
     async def set_active_config_version(self, agent_id: str, config_version_id: str) -> None:
@@ -227,6 +248,20 @@ class Store:
         await self._conn.execute(
             "UPDATE agents SET last_heartbeat = ? WHERE id = ?",
             (_iso(_now()), agent_id),
+        )
+        await self._conn.commit()
+
+    async def set_agent_identity(self, agent_id: str, token_id: str, profile_uri: str) -> None:
+        """Persist the result of a successful ERC-8004 registration.
+
+        Off the money path: only called by the one-shot registration entrypoint,
+        never by the scheduler loop.
+        """
+        if self._conn is None:
+            raise RuntimeError("Store not connected")
+        await self._conn.execute(
+            "UPDATE agents SET erc8004_token_id = ?, profile_uri = ? WHERE id = ?",
+            (token_id, profile_uri, agent_id),
         )
         await self._conn.commit()
 
