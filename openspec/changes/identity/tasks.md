@@ -16,9 +16,9 @@ Build group by group. A task is done only when its named acceptance check passes
 
 ## 3. Registration is off the money path
 
-- [ ] 3.1 Confirm (and add a regression test if missing) that `loop.py`'s scheduler cycle never imports or calls the identity wrapper module — registration is triggered out-of-band (CLI script or admin-only action), not per tick.
-- [ ] 3.2 Add a test that runs one scheduler cycle with the identity wrapper mocked to always raise, and asserts the cycle still completes, a trade still executes/skips, and a journal entry is still written.
-- [ ] 3.3 **Acceptance:** `uv run pytest tests/test_loop.py -k identity -q` green.
+- [x] 3.1 Confirm (and add a regression test if missing) that `loop.py`'s scheduler cycle never imports or calls the identity wrapper module — registration is triggered out-of-band (CLI script or admin-only action), not per tick.
+- [x] 3.2 Add a test that runs one scheduler cycle with the identity wrapper mocked to always raise, and asserts the cycle still completes, a trade still executes/skips, and a journal entry is still written.
+- [x] 3.3 **Acceptance:** `uv run pytest tests/test_loop.py -k identity -q` green.
 
 ## 4. GET /agent/identity endpoint
 
