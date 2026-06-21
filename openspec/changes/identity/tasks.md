@@ -29,9 +29,9 @@ Build group by group. A task is done only when its named acceptance check passes
 
 ## 5. Full suite + contract regen
 
-- [ ] 5.1 **Acceptance:** full `uv run pytest -q` green (no regressions in existing groups).
-- [ ] 5.2 Re-export the OpenAPI schema to `apps/api/openapi.json` and confirm `GET /agent/identity` appears in the surface.
-- [ ] 5.3 Regenerate the typed bridge: `pnpm --filter @repo/api-types generate`; confirm `packages/api-types/src/schema.ts` includes the new identity response shape.
+- [x] 5.1 **Acceptance:** full `uv run pytest -q` green (no regressions in existing groups).
+- [x] 5.2 Re-export the OpenAPI schema to `apps/api/openapi.json` and confirm `GET /agent/identity` appears in the surface.
+- [x] 5.3 Regenerate the typed bridge: `pnpm --filter @repo/api-types generate`; confirm `packages/api-types/src/schema.ts` includes the new identity response shape.
 
 ## 6. Validate
 

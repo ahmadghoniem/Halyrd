@@ -23,6 +23,24 @@
         }
       }
     },
+    "/agent/identity": {
+      "get": {
+        "summary": "Get Agent Identity",
+        "operationId": "get_agent_identity_agent_identity_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentIdentityOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/equity": {
       "get": {
         "summary": "Get Equity",
@@ -400,6 +418,56 @@
   },
   "components": {
     "schemas": {
+      "AgentIdentityOut": {
+        "properties": {
+          "erc8004_token_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erc8004 Token Id"
+          },
+          "profile_uri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Uri"
+          },
+          "bscscan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bscscan"
+          },
+          "track_record_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track Record Url"
+          }
+        },
+        "type": "object",
+        "title": "AgentIdentityOut"
+      },
       "AgentOut": {
         "properties": {
           "id": {
