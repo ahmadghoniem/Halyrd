@@ -104,14 +104,14 @@ fill_cost  = notional × (verified.fee_bps/1e4) + verified.gas_usd
 
 ---
 
-## §2 Data model (Fleet-B: single agent now, lifecycle built in)
+## §2 Data model (single agent now, lifecycle built in)
 
 ### Decisions
 
-- 🔵 **Fleet-shaped schema, single-agent runtime.** Every table carries `agent_id`; one agent is seeded. Adding agents later is inserts, not a refactor.
+- 🔵 **Single-agent schema.** An `agents` singleton row holds the one seeded agent's identity/status; the dependent tables (trades, equity_snapshots, journal, risk_blocks, evaluation_state, config_versions) carry **no** `agent_id`. *(De-fleeted in the `single-agent` change; the prior fleet-shaped schema was YAGNI for a single-agent product.)*
 - 🔵 **Evaluation lifecycle is real and demoable.** This is Halyrd's core narrative — *prove risk discipline in paper, then graduate to live.* An append-only event log records the lifecycle; the agent genuinely transitions PAPER→ELIGIBLE→LIVE during the competition.
 - 🔵 **Versioned config lineage.** `config_versions` rows form a per-agent linked list via `parent_config_id`, exactly one active. Each strategy edit is a new version with a reason — this is also where a §3 strategy spec lives.
-- 🟡 **Multi-agent fleet.** N agents, per-agent wallets/identities, fleet list + cross-agent ranking ("desk manager"). Designed-for (the `agent_id` columns), not built.
+- 🟡 **Multi-agent fleet.** N agents, per-agent wallets/identities, fleet list + cross-agent ranking ("desk manager"). Parked post-hackathon (D10); re-introducing `agent_id` is a localized migration when it lands, not a standing tax on the single-agent build.
 
 ### Entity model
 
@@ -130,10 +130,10 @@ Platform (singleton: global settings, RPC, LLM keys)
           rule_fired?, tx_hash?, ts
 ```
 
-Per-table rule: 🔵 `agent_id` (and where relevant `config_version_id`) on **every** table — agents, trades, equity_snapshots, journal, risk_blocks, evaluation_state, config_versions, lifecycle_events.
+Per-table rule: 🔵 the `agents` table holds exactly one row; `evaluation_state` is a singleton; dependent tables carry `config_version_id` where relevant for attribution but **no** `agent_id`. (`lifecycle_events`, added in Change #2b, is likewise single-agent-shaped.)
 
 ### Trade-offs
-- Carrying `agent_id` everywhere costs a little verbosity now; retrofitting a foreign key through trades/equity/journal after they exist would eat a build day. Cheap insurance.
+- The single-agent schema drops the per-table `agent_id` noise. The fleet (🟡) re-adds it via a localized migration when it's actually built — paid then, not now.
 - Per-agent wallet/identity isolation (🟡) is the expensive part of the fleet — not the data model. That's why multi-agent spawn stays roadmap: the model is cheap, the orchestration (N wallets, N TWAK sessions, N x402 budgets) is not.
 
 ---
@@ -205,40 +205,40 @@ THEN user explicitly reviews results and confirms spawn
 
 ### Decisions
 
-- 🔵 **Canonical path `/agents/current/…` for the Spine.** Fleet-ready `/agents/{id}/…` paths are reserved; `{id}` lookup is deferred until multi-agent (🟡). Plural-from-day-one so the fleet never forces a breaking path change.
+- 🔵 **Flat single-agent paths.** The one agent is implicit — resources live at root (`/agent`, `/trades`, `/evaluation`, …), with no `/agents/{id}` or `/agents/current` prefix. Multi-agent fleet routing is parked post-hackathon (D10); re-prefixing is a contract change paid then.
 - 🔵 **Push for live, REST for load + history + actions.** WebSocket carries everything that streams; REST seeds initial state and handles mutations.
 - 🔵 **WS auth:** open on localhost (single user, single machine) — no token. Revisit if ever served off-host.
-- 🔵 **Metrics live inside `/evaluation`.** There is no standalone `/metrics` endpoint; the canonical `Metrics` shape is a field on `GET /agents/current/evaluation`. In PAPER mode in-sample/OOS and regime split serialize `null`.
+- 🔵 **Metrics live inside `/evaluation`.** There is no standalone `/metrics` endpoint; the canonical `Metrics` shape is a field on `GET /evaluation`. In PAPER mode in-sample/OOS and regime split serialize `null`.
 
 ### REST (🔵 = build now · 🟡 = roadmap)
 
 ```
-GET    /agents/current              → Agent{ id, name, status, phase, market_mode, last_heartbeat }   🔵
-GET    /agents/current/equity       ?from&to&interval → EquitySnapshot[]{ ts, equity, phase, dd_from_peak }  🔵
-GET    /agents/current/trades       ?phase=paper|live|all → Trade[]{ ts, pair, side, size, entry, exit, pnl, fees, hold_s, risk_pct, phase }  🔵
-GET    /agents/current/journal      ?cursor&limit → { entries[]{ ts, type, tags[], body }, next_cursor }   🔵
-GET    /agents/current/evaluation   → { state, objectives[], window_days_elapsed, trade_floor, eligible, metrics: Metrics }  🔵
+GET    /agent                → Agent{ id, name, status, phase, market_mode, last_heartbeat }   🔵
+GET    /equity               ?from&to&interval → EquitySnapshot[]{ ts, equity, phase, dd_from_peak }  🔵
+GET    /trades               ?phase=paper|live|all → Trade[]{ ts, pair, side, size, entry, exit, pnl, fees, hold_s, risk_pct, phase }  🔵
+GET    /journal              ?cursor&limit → { entries[]{ ts, type, tags[], body }, next_cursor }   🔵
+GET    /evaluation           → { state, objectives[], window_days_elapsed, trade_floor, eligible, metrics: Metrics }  🔵
   Metrics = { net_return_pct, max_drawdown_pct, expectancy, trades_per_day, win_rate, ratio_avg_win_loss,
               in_sample: {...}|null, out_of_sample: {...}|null, regime_split: {...}|null }
-GET    /agents/current/risk/objectives → Objective[]{ rule, current, limit, headroom_pct }   🔵
-GET    /agents/current/risk/blocks  → Block[]{ ts, layer: policy|physics, rule, reason, order_ref }  🔵
-GET    /agents/current/watchlist/candidates → ranked candidates + recommended presets (count-based: Top 3/4/5)   🔵
-PUT    /agents/current/watchlist    commit selection → new ConfigVersion         🔵
-GET    /agents/current/config/versions → ConfigVersion[]{ id, parent_id, params_summary, run_period, outcome }  🔵 (read)
-GET    /agents/current/identity     → { erc8004_token_id, profile_uri, bscscan_url }  🟡 (Change #2a)
-PATCH  /agents/current/config       {evaluation_config_patch} → new ConfigVersion  🟡 (Change #3)
-POST   /agents/current/promote      {force?} → { status:"LIVE", first_tx_hash } | 409 NOT_ELIGIBLE   🟡 (Change #2b)
-POST   /agents/current/demote       → { status:"PAPER" }                         🟡 (Change #2b)
-POST   /agents/current/kill-switch  {confirm} → { twak_session:"revoked" }       🟡 (Change #2b)
-POST   /agents                      {strategy_config, evaluation_config} → Agent  🟡 (fleet)
+GET    /risk/objectives      → Objective[]{ rule, current, limit, headroom_pct }   🔵
+GET    /risk/blocks          → Block[]{ ts, layer: policy|physics, rule, reason, order_ref }  🔵
+GET    /watchlist/candidates → ranked candidates + recommended presets (count-based: Top 3/4/5)   🔵
+PUT    /watchlist            commit selection → new ConfigVersion         🔵
+GET    /config/versions      → ConfigVersion[]{ id, parent_id, params_summary, run_period, outcome }  🔵 (read)
+GET    /agent/identity       → { erc8004_token_id, profile_uri, bscscan_url }  🟡 (Change #2a)
+PATCH  /config              {evaluation_config_patch} → new ConfigVersion  🟡 (Change #3)
+POST   /promote             {force?} → { status:"LIVE", first_tx_hash } | 409 NOT_ELIGIBLE   🟡 (Change #2b)
+POST   /demote              → { status:"PAPER" }                         🟡 (Change #2b)
+POST   /kill-switch         {confirm} → { twak_session:"revoked" }       🟡 (Change #2b)
+POST   /agents                      {strategy_config, evaluation_config} → Agent  🟡 (fleet, post-hackathon)
 POST   /backtests                   {strategy_spec} → { backtest_id }            🟡
 GET    /backtests/{id}              → { status, metrics, passed_gate }           🟡
 GET    /indicators                  → Indicator[]                                🟡
 ```
 
-### WebSocket `/ws/agents/current`
+### WebSocket `/ws`
 
-In the Spine the client subscribes to `/ws/agents/current`; `{id}` routing is deferred with the fleet.
+The client subscribes to a single flat `/ws`; per-agent routing is parked with the fleet (D10).
 
 | Event | Payload | Tier |
 |---|---|---|

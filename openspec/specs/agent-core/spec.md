@@ -2,9 +2,7 @@
 
 ## Purpose
 Headless PAPER agent spine: asyncio scheduler loop, price-aware portfolio, SQLite persistence, versioned watchlist, and liquidity ranking off the money path. Built in Change #1 (`paper-loop`).
-
 ## Requirements
-
 ### Requirement: Paper scheduler loop
 The system SHALL run an asyncio scheduler loop (cron-style, 15–30 min cadence, on-demand tick in tests) that for each cycle pulls market data, generates a signal, applies the fee filter and Risk Engine, executes or skips via the Executor, snapshots equity, and writes a journal entry (Architecture §3.7). The cycle SHALL complete without crashing even when no trade executes. Pre-trade risk veto MUST be evaluated once per tick (portfolio-level) before scanning entry candidates.
 
@@ -36,15 +34,16 @@ The system SHALL maintain a virtual spot portfolio whose equity is marked to the
 - **THEN** the next equity snapshot reflects the mark-to-market change without a trade
 
 ### Requirement: SQLite persistence
-The system SHALL persist agents, trades, hourly equity snapshots, journal entries, risk blocks, evaluation state, and versioned configs in SQLite, with every table carrying `agent_id` (fleet-shaped, API & DSL §2). The hackathon build SHALL seed exactly one agent.
+The system SHALL persist the agent, trades, hourly equity snapshots, journal entries, risk blocks, evaluation state, and versioned configs in SQLite. The schema SHALL be single-agent: an `agents` table holding exactly one row (the seeded agent's identity/status, retained as the seam for Change #2a on-chain identity), and the dependent tables (`config_versions`, `evaluation_state`, `trades`, `equity_snapshots`, `journal`, `risk_blocks`) SHALL NOT carry an `agent_id` column or foreign key. `evaluation_state` SHALL hold exactly one row. The hackathon build SHALL seed exactly one agent. The previously documented `GET /agents` collection endpoint (never implemented) is removed from the contract; single-agent resolution is served by `GET /agent` (see the `api` spec).
 
 #### Scenario: Trade roundtrip
 - **WHEN** a completed paper trade is written to the store
-- **THEN** `GET /agents/current/trades` returns it with `phase=paper`
+- **THEN** `GET /trades` returns it with `phase=paper`
 
-#### Scenario: Single seeded agent
-- **WHEN** `GET /agents` is called
-- **THEN** the array length is 1 and `/agents/current` resolves to that agent
+#### Scenario: Single-agent schema
+- **WHEN** the migrated schema is inspected
+- **THEN** the dependent tables have no `agent_id` column
+- **AND** the `agents` table holds exactly one row
 
 ### Requirement: Versioned watchlist as tradeable universe
 The agent's tradeable universe MUST be an explicit `watchlist` carried on the agent's versioned config (alongside `EvaluationConfig`), not a hardcoded constant, so forward-test and live trade the identical set (Architecture §3.1, §4.1). A new agent MUST be seeded with the **top-N of the liquidity ranking** (default N=4), each entry with a fee tier resolved per token at selection — **no hardcoded symbol list**. Committing a new selection MUST write a new versioned config. The loop, replay feed, and portfolio MUST trade only symbols in the active watchlist. The TWAK allowlist ⊇ watchlist sync is deferred to Change #2b.
@@ -106,3 +105,4 @@ While flat, the entry budget MUST be 90% of current equity expressed as USD noti
 - **WHEN** `notional + fill_cost > cash`
 - **THEN** the order is skipped and journaled
 - **AND** no fill is applied to the portfolio
+

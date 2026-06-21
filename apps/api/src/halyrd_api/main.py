@@ -21,7 +21,7 @@ from halyrd_api.models import Watchlist
 from halyrd_api.portfolio import Portfolio
 from halyrd_api.quotes import QuoteVerifierConfig
 from halyrd_api.risk import RiskEngine
-from halyrd_api.seed import seed_agent
+from halyrd_api.seed import SEED_AGENT_ID, seed_agent
 from halyrd_api.signals import RandomSignalEngine
 from halyrd_api.store import Store
 from halyrd_api.ws import router as ws_router
@@ -36,19 +36,19 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     await store.migrate()
 
     # Seed the single agent if not present.
-    agent = await store.get_agent("halyrd-seed")
+    agent = await store.get_agent(SEED_AGENT_ID)
     if agent is None:
         ranking = await FixtureLiquiditySource().rank()
         watchlist = Watchlist(entries=ranking[:4])
         await seed_agent(store, watchlist=watchlist, starting_balance=10_000.0)
 
-    agent = await store.get_agent("halyrd-seed")
+    agent = await store.get_agent(SEED_AGENT_ID)
     if agent is None or agent.active_config_version_id is None:
         raise RuntimeError("Failed to seed agent")
     config = await store.get_config_version(agent.active_config_version_id)
     if config is None:
         raise RuntimeError("Active config version missing")
-    eval_state = await store.ensure_evaluation_state("halyrd-seed")
+    eval_state = await store.ensure_evaluation_state()
 
     # Build deterministic replay feed for the active watchlist.
     feed = ReplayFeed(
@@ -63,7 +63,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     events = EventHub()
     loop = PaperLoop(
         store=store,
-        agent_id="halyrd-seed",
         config_version_id=config.id,
         watchlist=config.watchlist,
         starting_balance=config.starting_balance,

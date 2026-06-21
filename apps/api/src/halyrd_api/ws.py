@@ -7,7 +7,7 @@ from typing import Any
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-router = APIRouter(prefix="/ws")
+router = APIRouter()
 
 
 def _json_safe(payload: dict[str, Any]) -> dict[str, Any]:
@@ -21,7 +21,7 @@ def _json_safe(payload: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-@router.websocket("/agents/current")
+@router.websocket("/ws")
 async def agent_websocket(websocket: WebSocket) -> None:
     await websocket.accept()
 

@@ -18,17 +18,14 @@ from halyrd_api.models import (
     WatchlistEntry,
 )
 from halyrd_api.risk import RiskEngine
+from halyrd_api.seed import SEED_AGENT_ID
 from halyrd_api.store import Store
 
-router = APIRouter(prefix="/agents/current")
+router = APIRouter()
 
 
 def get_store(request: Request) -> Store:
     return request.app.state.store  # type: ignore[no-any-return]
-
-
-def get_agent_id() -> str:
-    return "halyrd-seed"
 
 
 # ---------------------------------------------------------------------------
@@ -181,9 +178,9 @@ def _compute_objectives(
 # ---------------------------------------------------------------------------
 
 
-@router.get("", response_model=AgentOut)
+@router.get("/agent", response_model=AgentOut)
 async def get_current_agent(store: Store = Depends(get_store)) -> AgentOut:
-    agent = await store.get_agent(get_agent_id())
+    agent = await store.get_agent(SEED_AGENT_ID)
     if agent is None:
         raise HTTPException(status_code=404, detail="Agent not found")
     return AgentOut(
@@ -203,7 +200,7 @@ async def get_equity(
     interval: str = Query("raw"),
     store: Store = Depends(get_store),
 ) -> list[EquitySnapshotOut]:
-    snapshots = await store.get_equity_snapshots(get_agent_id(), from_ts=from_ts, to_ts=to_ts)
+    snapshots = await store.get_equity_snapshots(from_ts=from_ts, to_ts=to_ts)
     return _downsample(snapshots, interval)
 
 
@@ -212,7 +209,7 @@ async def get_trades(
     phase: str | None = Query(None),
     store: Store = Depends(get_store),
 ) -> list[TradeOut]:
-    trades = await store.get_trades(get_agent_id(), phase=phase)
+    trades = await store.get_trades(phase=phase)
     return [
         TradeOut(
             ts=t.ts,
@@ -237,26 +234,23 @@ async def get_journal(
     limit: int = Query(100, ge=1, le=1000),
     store: Store = Depends(get_store),
 ) -> JournalPage:
-    entries, next_cursor = await store.get_journal_entries(
-        get_agent_id(), cursor=cursor, limit=limit
-    )
+    entries, next_cursor = await store.get_journal_entries(cursor=cursor, limit=limit)
     return JournalPage(entries=entries, next_cursor=next_cursor)
 
 
 @router.get("/evaluation", response_model=EvaluationOut)
 async def get_evaluation(store: Store = Depends(get_store)) -> EvaluationOut:
-    agent_id = get_agent_id()
-    agent = await store.get_agent(agent_id)
+    agent = await store.get_agent(SEED_AGENT_ID)
     if agent is None or agent.active_config_version_id is None:
         raise HTTPException(status_code=404, detail="Agent not seeded")
 
     config = await store.get_config_version(agent.active_config_version_id)
-    eval_state = await store.get_evaluation_state(agent_id)
+    eval_state = await store.get_evaluation_state()
     if config is None or eval_state is None:
         raise HTTPException(status_code=404, detail="Evaluation state not found")
 
-    trades = await store.get_trades(agent_id, phase="paper", limit=10_000)
-    snapshots = await store.get_equity_snapshots(agent_id)
+    trades = await store.get_trades(phase="paper", limit=10_000)
+    snapshots = await store.get_equity_snapshots()
     risk_engine = RiskEngine(config.evaluation_config)
     state, metrics_dict = risk_engine.compute_eligibility(
         trades,
@@ -310,7 +304,7 @@ async def get_risk_blocks(
     limit: int = Query(1000, ge=1, le=10_000),
     store: Store = Depends(get_store),
 ) -> list[RiskBlockOut]:
-    blocks = await store.get_risk_blocks(get_agent_id(), limit=limit)
+    blocks = await store.get_risk_blocks(limit=limit)
     return [
         RiskBlockOut(
             ts=b.ts,
@@ -345,8 +339,7 @@ async def put_watchlist(
     request: Request,
     store: Store = Depends(get_store),
 ) -> dict[str, Any]:
-    agent_id = get_agent_id()
-    agent = await store.get_agent(agent_id)
+    agent = await store.get_agent(SEED_AGENT_ID)
     if agent is None or agent.active_config_version_id is None:
         raise HTTPException(status_code=404, detail="Agent not seeded")
 
@@ -363,13 +356,12 @@ async def put_watchlist(
         entries=[WatchlistEntry(symbol=s, fee_bps=fee_map[s]) for s in commit.symbols]
     )
     new_version = await store.create_config_version(
-        agent_id=agent_id,
         evaluation_config=current.evaluation_config,
         watchlist=new_watchlist,
         starting_balance=current.starting_balance,
         parent_id=current.id,
     )
-    await store.set_active_config_version(agent_id, new_version.id)
+    await store.set_active_config_version(SEED_AGENT_ID, new_version.id)
 
     # Propagate the new config to the running loop, if one is wired up.
     loop = getattr(request.app.state, "loop", None)
@@ -381,7 +373,7 @@ async def put_watchlist(
 
 @router.get("/config/versions", response_model=list[ConfigVersionOut])
 async def get_config_versions(store: Store = Depends(get_store)) -> list[ConfigVersionOut]:
-    versions = await store.get_config_versions(get_agent_id())
+    versions = await store.get_config_versions()
     return [
         ConfigVersionOut(
             id=v.id,
