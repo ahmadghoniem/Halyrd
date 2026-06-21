@@ -22,10 +22,10 @@ Build group by group. A task is done only when its named acceptance check passes
 
 ## 4. GET /agent/identity endpoint
 
-- [ ] 4.1 In `api.py`, add `GET /agent/identity` returning `{ erc8004_token_id, profile_uri, bscscan, track_record_url }` when registered; when `erc8004_token_id` is `None`, return 200 with `erc8004_token_id: null`, `profile_uri: null`, and no `bscscan` / `track_record_url` fields populated (explicit unregistered state, not a 404).
-- [ ] 4.2 Derive the `bscscan` URL from the token id (+ configured ERC-8004 registry contract address / chain id) and the `track_record_url` from the existing dashboard base URL; do not persist either derived value.
-- [ ] 4.3 Add `tests/test_api.py` cases: (a) `GET /agent/identity` before registration returns the unregistered shape; (b) after seeding the `agents` row with a token id + profile uri (via the store, no SDK call), the endpoint returns the populated shape with derived URLs.
-- [ ] 4.4 **Acceptance:** `uv run pytest tests/test_api.py -k identity -q` green.
+- [x] 4.1 In `api.py`, add `GET /agent/identity` returning `{ erc8004_token_id, profile_uri, bscscan, track_record_url }` when registered; when `erc8004_token_id` is `None`, return 200 with `erc8004_token_id: null`, `profile_uri: null`, and no `bscscan` / `track_record_url` fields populated (explicit unregistered state, not a 404).
+- [x] 4.2 Derive the `bscscan` URL from the token id (+ configured ERC-8004 registry contract address / chain id) and the `track_record_url` from the existing dashboard base URL; do not persist either derived value.
+- [x] 4.3 Add `tests/test_api.py` cases: (a) `GET /agent/identity` before registration returns the unregistered shape; (b) after seeding the `agents` row with a token id + profile uri (via the store, no SDK call), the endpoint returns the populated shape with derived URLs.
+- [x] 4.4 **Acceptance:** `uv run pytest tests/test_api.py -k identity -q` green.
 
 ## 5. Full suite + contract regen
 
